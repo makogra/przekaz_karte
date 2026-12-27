@@ -15,6 +15,10 @@ ranking), reconnect banner and a docker-gated three-context Playwright e2e.
 **Phase 5 (admin + invitations)** is implemented in the client: admin login,
 create-game screens, start/pause/resume/end, queue reordering, the exhaustion
 choice, and an invite settings popup with a QR code and countdown.
+**Phase 6 (phones + deployment)** is scaffolded: PWA manifest/icons + Wake Lock +
+tuned socket heartbeats, a production Dockerfile/Compose/Caddy setup, and
+backup/restore scripts with a deployment doc. The real-device acceptance (iPhone/
+Android on mobile data, lock/signal-loss) remains manual.
 
 | File | Covers |
 | --- | --- |
@@ -36,7 +40,7 @@ compose.yaml              development Postgres (not built/tracked by tests)
 tsconfig.base.json        strict TypeScript base, shared by every package
 eslint.config.mjs         ESLint flat config (typescript-eslint recommended)
 apps/server/              NestJS server (phases 0–3: health, auth, games, Socket.IO)
-apps/web/                 React + Vite client (phases 4–5: join, lobby, game, admin, e2e)
+apps/web/                 React + Vite client (phases 4–6: join, lobby, game, admin, PWA, e2e)
 packages/shared/          shared message types / Zod schemas / protocol DTOs
 packages/game-engine/     pure turn and vote rules reducer (phase 2 complete)
 ```

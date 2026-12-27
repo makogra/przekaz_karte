@@ -76,9 +76,9 @@ clients, including exhaustion, and two simultaneous passes produce one result.
 
 ## Phase 6: Phones and deployment
 
-- [ ] PWA manifest and icons, Wake Lock, heartbeat tuning
-- [ ] Production image, Caddy, Compose
-- [ ] Start and stop instructions, DNS update, backup and restore
+- [x] PWA manifest and icons, Wake Lock, heartbeat tuning
+- [x] Production image, Caddy, Compose
+- [x] Start and stop instructions, DNS update, backup and restore
 - [ ] Test on a real iPhone and Android phone over mobile data: lock the screen, switch apps, lose signal
 
 **Done when:** a restore from backup has been tried and a test game works over separate networks.

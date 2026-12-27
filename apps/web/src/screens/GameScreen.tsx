@@ -4,6 +4,7 @@ import type { RoomState } from '@cardgame/shared';
 import type { UseRoom } from '../state/useRoom';
 import { Avatar } from '../components/Avatar';
 import { AdminControls } from '../components/AdminControls';
+import { useWakeLock } from '../components/useWakeLock';
 import { SettingsPopup } from './SettingsPopup';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
  */
 export function GameScreen({ room }: Props): ReactElement {
   const [settings, setSettings] = useState(false);
+  useWakeLock(true);
   const st = room.state;
   if (!st) return <div className="card">Łączenie…</div>;
 

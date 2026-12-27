@@ -18,7 +18,15 @@ interface SocketPayload extends Record<string, unknown> {
   type: string;
 }
 
-@WebSocketGateway({ namespace: '/rooms', cors: { origin: true, credentials: true } })
+@WebSocketGateway({
+  namespace: '/rooms',
+  cors: { origin: true, credentials: true },
+  // Tuned for phone/mobile-data connections (Phase 6): tolerate brief signal
+  // drops without the client being evicted. Total detection window is
+  // pingInterval + pingTimeout (~80 s here; Socket.IO defaults are ~45 s).
+  pingInterval: 25_000,
+  pingTimeout: 55_000,
+})
 @Injectable()
 export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   constructor(
