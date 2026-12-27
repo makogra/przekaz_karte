@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { resolve } from 'node:path';
 import { AppModule } from './app.module';
+import { GameService } from './games/game.service';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -14,6 +15,10 @@ async function bootstrap(): Promise<void> {
   app.useStaticAssets(webDist, { maxAge: '1y' });
 
   app.enableCors();
+
+  // After a restart no timers survive; running games come back paused (architecture §5).
+  await app.get(GameService).recoverAfterRestart();
+
   await app.listen(process.env['PORT'] ?? 3000, '0.0.0.0');
 }
 
