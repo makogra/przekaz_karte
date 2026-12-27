@@ -31,7 +31,14 @@ export async function migrate(
       try {
         await client.query('BEGIN');
         await client.query(sql);
-        await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
+        try {
+          await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
+        } catch (err) {
+          const code = (err as { code?: string }).code;
+          // 23505 = unique_violation: another worker applied this migration in a
+          // race (test files may migrate concurrently). Treat as already done.
+          if (code !== '23505') throw err;
+        }
         await client.query('COMMIT');
         applied.push(file);
       } catch (err) {

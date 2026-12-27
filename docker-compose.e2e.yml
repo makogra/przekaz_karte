@@ -1,0 +1,36 @@
+version: "3.9"
+
+# Fully-dockerized end-to-end game test (Phase 4 acceptance). Spins up Postgres
+# and one app container that seeds the DB, runs the server (also serving the web
+# client) and executes the three-context Playwright game.
+#
+#   docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from e2e
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cardgame
+      POSTGRES_PASSWORD: cardgame
+      POSTGRES_DB: cardgame
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cardgame -d cardgame"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  e2e:
+    build:
+      context: .
+      dockerfile: Dockerfile.e2e
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://cardgame:cardgame@db:5432/cardgame
+      MY_API_URL: http://127.0.0.1:3000/api
+      MY_WEB_URL: http://127.0.0.1:3000
+      E2E_ADMIN_USER: admin
+      E2E_ADMIN_PASS: admin-haslo
+    shm_size: "1gb"
+    stdin_open: true
+    tty: true

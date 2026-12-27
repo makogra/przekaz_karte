@@ -1,0 +1,21 @@
+# e2e stage: run the whole app + Playwright three-context game.
+# Builds the shared engine, the server and the web client, installs Chromium,
+# then (at runtime) seeds the DB, starts the server and runs the e2e spec.
+FROM node:20-slim AS e2e
+
+RUN corepack enable
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      chromium chromium-driver fonts-noto-color-emoji ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /repo
+COPY . .
+RUN pnpm install --frozen-lockfile \
+ && pnpm --filter @cardgame/shared build \
+ && pnpm --filter @cardgame/game-engine build \
+ && pnpm --filter @cardgame/server build \
+ && pnpm --filter @cardgame/web build
+
+ENV NODE_ENV=test
+ENV PLAYWRIGHT_BROWSERS_PATH=0
+ENTRYPOINT ["sh", "/repo/scripts/e2e.sh"]

@@ -14,5 +14,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Integration files share one Postgres schema (migrations + seed data);
+    // run files one after another to avoid truncation/migration races.
+    fileParallelism: false,
   },
 });

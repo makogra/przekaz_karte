@@ -8,8 +8,10 @@ This file provides guidance to coding agents when working with code in this repo
 DB schema + migrations, CLI) and Phase 2 (pure game engine) are implemented.
 **Phase 3 (server)** is implemented behind the database: admin auth/sessions,
 game creation, invite links, identity lookup, join (with reconnecting same
-player), card selection, the Socket.IO gateway and room-state broadcasts. The
-UI in `apps/web` is still an empty shell.
+player), card selection, the Socket.IO gateway and room-state broadcasts.
+**Phase 4 (client)** is largely implemented: join flow with placeholder avatars,
+a lobby with queue order and admin start, the game screen (recipient picker,
+skip popup, ranking) plus a docker-gated three-context Playwright e2e.
 
 | File | Covers |
 | --- | --- |
@@ -31,7 +33,7 @@ compose.yaml              development Postgres (not built/tracked by tests)
 tsconfig.base.json        strict TypeScript base, shared by every package
 eslint.config.mjs         ESLint flat config (typescript-eslint recommended)
 apps/server/              NestJS server (phases 0–3: health, auth, games, Socket.IO)
-apps/web/                 React + Vite client (phase 0: empty shell)
+apps/web/                 React + Vite client (phases 4: join, lobby, game, e2e)
 packages/shared/          shared message types / Zod schemas / protocol DTOs
 packages/game-engine/     pure turn and vote rules reducer (phase 2 complete)
 ```
@@ -99,6 +101,18 @@ docker compose -f docker-compose.test.yml up --build --abort-on-container-exit -
 The `db` service health-gates `tests`, which applies migrations and then runs
 `pnpm test`. Locally (no Postgres reachable), the integration tests in
 `apps/server/src/integration/` self-skip; the same command runs them fully.
+
+### Dockerized end-to-end game test (Phase 4)
+
+Builds the client + server, seeds an admin and cards, starts the server (which
+also serves the web client) and runs the three-browser-context Playwright game:
+
+```sh
+docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from e2e
+```
+
+The `e2e` container exposes the whole app on port 3000 and runs
+`pnpm --filter @cardgame/web e2e`. It needs Chromium (installed in the image).
 
 ## The product
 

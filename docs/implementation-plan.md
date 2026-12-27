@@ -15,20 +15,20 @@ Each phase ends with something that runs and is tested. Do them in order.
 
 ## Phase 1: Database and cards
 
-- [ ] Drizzle schema and first migration
-- [ ] Card file schema and `cards:import` command
-- [ ] A few sample categories in Polish
-- [ ] `admin:create` command (prompts for the password, stores an argon2id hash)
+- [x] Drizzle schema and first migration
+- [x] Card file schema and `cards:import` command
+- [x] A few sample categories in Polish
+- [x] `admin:create` command (prompts for the password, stores an argon2id hash)
 
 **Done when:** importing twice changes nothing, editing a card's text keeps its id, and a duplicate id fails the import.
 
 ## Phase 2: Game engine
 
-- [ ] State and command types
-- [ ] Start, pass, queue advance, late join
-- [ ] Skip vote: open, answer, succeed, fail, time out
-- [ ] Disconnect, reconnect, grace expiry
-- [ ] Pause, resume, exhaustion, repetition, end
+- [x] State and command types
+- [x] Start, pass, queue advance, late join
+- [x] Skip vote: open, answer, succeed, fail, time out
+- [x] Disconnect, reconnect, grace expiry
+- [x] Pause, resume, exhaustion, repetition, end
 
 Test cases to include:
 
@@ -43,22 +43,25 @@ Test cases to include:
 
 ## Phase 3: Server
 
-- [ ] Admin login and session
-- [ ] Create game, invites, identity lookup, join
-- [ ] Game service: per-game queue, transaction, broadcast
-- [ ] Card selection and card views
-- [ ] Socket.IO gateway with authentication
-- [ ] Timers, restored or cleared on restart
-- [ ] Rate limits on join and login
+- [x] Admin login and session
+- [x] Create game, invites, identity lookup, join
+- [x] Game service: per-game queue, transaction, broadcast
+- [x] Card selection and card views
+- [x] Socket.IO gateway with authentication
+- [x] Timers, restored or cleared on restart
+- [x] Rate limits on join and login
 
-**Done when:** integration tests against a real PostgreSQL play a full game with three socket clients, including exhaustion, and two simultaneous passes produce one result.
+Done when covered by `apps/server/src/integration/playgame.integration.test.ts`:
+integration tests against a real PostgreSQL play a full game with three socket
+clients, including exhaustion, and two simultaneous passes produce one result.
 
 ## Phase 4: Client, playing a game
 
-- [ ] Join flow with placeholder avatars (coloured shapes with a symbol)
-- [ ] Lobby with player list and queue order
-- [ ] Game screen, recipient selector, skip popup, ranking
-- [ ] Connection states and automatic reconnect
+- [~] Join flow with placeholder avatars (coloured shapes with a symbol) — screens, API + socket layers done
+- [~] Lobby with player list and queue order — done; admin Start button
+- [~] Game screen, recipient selector, skip popup, ranking — done
+- [ ] Connection states and automatic reconnect — banner only, full auto-reconnect pending
+- [ ] Playwright end-to-end test (three browser contexts)
 
 **Done when:** a Playwright test runs three browser contexts through join, pass, a successful skip and a failed skip.
 

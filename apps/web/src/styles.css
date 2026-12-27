@@ -1,6 +1,22 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text: #1f2328;
+  --muted: #6b7280;
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --primary: #0a7ea4;
+  --warn: #b45309;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e6e6;
+    --muted: #9ca3af;
+    --bg: #0f1115;
+    --card: #1a1d23;
+    --primary: #4fc0e8;
+  }
 }
 
 * {
@@ -16,10 +32,201 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
+  padding: 16px;
 }
 
-.app__title {
-  font-size: 1.5rem;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--muted);
+  border-radius: 16px;
+  padding: 20px;
+  width: min(94vw, 420px);
+  display: grid;
+  gap: 12px;
+}
+
+.card--big {
+  min-height: 180px;
+  align-content: space-between;
+}
+
+.card__category {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.card__text {
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+
+label {
+  display: grid;
+  gap: 6px;
   font-weight: 600;
-  color: var(--text);
+}
+
+input,
+select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: inherit;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn--ghost {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.avatars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-btn {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.pill.warn {
+  background: var(--warn);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.picker {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.game,
+.lobby {
+  width: min(94vw, 420px);
+  display: grid;
+  gap: 14px;
+}
+
+.game__status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ranking ul,
+.queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ranking li,
+.queue__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.on-turn {
+  outline: 2px solid var(--primary);
+}
+
+.queue__pos {
+  font-weight: 700;
+  color: var(--muted);
+  width: 20px;
+}
+
+.queue__name {
+  flex: 1;
+}
+
+.popup {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.popup > div {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 16px;
 }
