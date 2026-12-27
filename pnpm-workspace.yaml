@@ -1,0 +1,5 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Node is provided by the host; pnpm's version is recorded in package.json.

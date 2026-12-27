@@ -1,0 +1,25 @@
+# Development Compose. Phase 0 only provisions PostgreSQL; the server and web
+# run from pnpm scripts (see AGENTS.md). Later phases add the app and Caddy
+# services for production.
+#
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cardgame-db
+    environment:
+      POSTGRES_USER: cardgame
+      POSTGRES_PASSWORD: cardgame
+      POSTGRES_DB: cardgame
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U cardgame -d cardgame']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

@@ -6,10 +6,10 @@ Each phase ends with something that runs and is tested. Do them in order.
 
 ## Phase 0: Skeleton
 
-- [ ] pnpm workspace with `apps/server`, `apps/web`, `packages/shared`, `packages/game-engine`
-- [ ] TypeScript strict mode, ESLint, Prettier, Vitest
-- [ ] Docker Compose with PostgreSQL for development
-- [ ] Scripts: `dev`, `build`, `lint`, `test`; record them in `AGENTS.md`
+- [x] pnpm workspace with `apps/server`, `apps/web`, `packages/shared`, `packages/game-engine`
+- [x] TypeScript strict mode, ESLint, Prettier, Vitest
+- [x] Docker Compose with PostgreSQL for development
+- [x] Scripts: `dev`, `build`, `lint`, `test`; record them in `AGENTS.md`
 
 **Done when:** a fresh clone installs, lints, tests and serves an empty page.
 

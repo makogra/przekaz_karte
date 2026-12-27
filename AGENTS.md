@@ -4,7 +4,9 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Project state
 
-This repository holds only planning documents. There is no code, package manifest, or build, lint or test tooling yet. When tooling is added, record the commands here, including how to run a single test.
+**Phase 0 (skeleton) is implemented** as a pnpm workspace. There is still no game
+logic, database schema or UI beyond an empty shell; those land in phases 1–5 of
+`docs/implementation-plan.md`.
 
 | File | Covers |
 | --- | --- |
@@ -17,6 +19,62 @@ This repository holds only planning documents. There is no code, package manifes
 | `docs/implementation-plan.md` | Build phases and decisions still to confirm |
 
 Rules marked **(assumed)** in `docs/` have not been confirmed by the user.
+
+## Repository layout
+
+```
+pnpm-workspace.yaml
+compose.yaml              development Postgres (not built/tracked by tests)
+tsconfig.base.json        strict TypeScript base, shared by every package
+eslint.config.mjs         ESLint flat config (typescript-eslint recommended)
+apps/server/              NestJS server (phase 0: health endpoint + serves web build)
+apps/web/                 React + Vite client (phase 0: empty shell)
+packages/shared/          shared message types / Zod schemas (branding stub so far)
+packages/game-engine/     pure turn and vote rules (phase 0: MIN_PLAYERS stub only)
+```
+
+## Tooling and commands
+
+- Package manager: **pnpm** (recorded as `packageManager: pnpm@9.15.0`). Node >= 20.
+- Language: TypeScript, strict mode everywhere (`strict`, `noUncheckedIndexedAccess`, …).
+- Lint: ESLint flat config + Prettier. Tests: Vitest.
+
+Run from the repository root:
+
+| Command | What it does |
+| --- | --- |
+| `pnpm install` | Install all workspace packages |
+| `pnpm lint` | Lint every package (recursively) |
+| `pnpm test` | Run Vitest in every package |
+| `pnpm build` | Type-check and build every package in dependency order |
+| `pnpm dev` | Build `@cardgame/shared`, then run server + web dev servers in parallel |
+| `pnpm format` | Format the whole repo with Prettier |
+
+To run a single test in one package:
+
+```sh
+pnpm --filter @cardgame/server test
+```
+
+Run the web client on its own during development:
+
+```sh
+pnpm --filter @cardgame/web dev
+```
+
+To run the server on its own (requires `@cardgame/shared` to be built; `pnpm build`
+does that):
+
+```sh
+pnpm --filter @cardgame/server dev
+```
+
+The server serves the built web client from `apps/web/dist` when present; in
+development Vite serves it on port 5173 and the server listens on port 3000.
+Challenge `/api/health`.
+
+PostgreSQL for later phases lives in `compose.yaml`; bring the database up with
+`docker compose up -d db`. Phase 0 does not use it.
 
 ## The product
 
