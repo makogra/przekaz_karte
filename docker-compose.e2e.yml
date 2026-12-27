@@ -1,5 +1,3 @@
-version: "3.9"
-
 # Fully-dockerized end-to-end game test (Phase 4 acceptance). Spins up Postgres
 # and one app container that seeds the DB, runs the server (also serving the web
 # client) and executes the three-context Playwright game.

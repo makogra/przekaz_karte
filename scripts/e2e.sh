@@ -15,7 +15,17 @@ echo "Migrating…"
 pnpm --filter @cardgame/server db:migrate
 
 echo "Seeding admin + cards…"
-pnpm --filter @cardgame/server admin:create admin admin-haslo || true
+# admin:create fails with a duplicate-key error when the DB volume already has
+# the admin (persisted anonymous volume across re-runs). Treat that as "already
+# seeded" and keep going; fail loudly on any other error.
+if ! pnpm --filter @cardgame/server admin:create admin admin-haslo >/tmp/admin-seed.log 2>&1; then
+  if grep -q "admins_username_key" /tmp/admin-seed.log; then
+    echo "Admin already exists — skipping."
+  else
+    cat /tmp/admin-seed.log
+    exit 1
+  fi
+fi
 pnpm --filter @cardgame/server cards:import
 
 echo "Starting server…"
