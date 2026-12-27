@@ -22,6 +22,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -32,12 +33,33 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
+  const res = await fetch(`${API_BASE}${path}`, { credentials: 'include' });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(text || `HTTP ${res.status}`);
   }
   return (await res.json()) as T;
+}
+
+export interface CategoryInfo {
+  id: string;
+  name: string;
+}
+
+export interface CreateGameInput {
+  name: string;
+  adminName: string;
+  adminAvatar: string;
+  categoryIds: string[];
+  password?: string;
+  skipThreshold?: number;
+}
+
+export interface CreateGameResult {
+  gameId: string;
+  code: string;
+  adminSeatId: string;
+  adminToken: string;
 }
 
 export const api = {
@@ -49,5 +71,17 @@ export const api = {
   },
   join(code: string, body: { username: string; avatarKey: string; password?: string }): Promise<JoinResult> {
     return post(`/invites/${encodeURIComponent(code)}/join`, body);
+  },
+  adminLogin(username: string, password: string): Promise<{ ok: true }> {
+    return post('/admin/login', { username, password });
+  },
+  adminLogout(): Promise<{ ok: true }> {
+    return post('/admin/logout', {});
+  },
+  categories(): Promise<CategoryInfo[]> {
+    return get('/categories');
+  },
+  createGame(input: CreateGameInput): Promise<CreateGameResult> {
+    return post('/games', input);
   },
 };

@@ -230,3 +230,97 @@ select {
   padding: 20px;
   border-radius: 16px;
 }
+
+.popup__panel {
+  width: min(92vw, 380px);
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.avatar-row {
+  display: grid;
+  gap: 8px;
+}
+
+.avatar-btn--on {
+  outline: 3px solid var(--primary);
+  border-radius: 50%;
+}
+
+.cats {
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.settings {
+  align-items: center;
+  text-align: center;
+}
+
+.settings .qr {
+  justify-self: center;
+  padding: 10px;
+  background: #fff;
+  border-radius: 12px;
+  line-height: 0;
+}
+
+.settings__link {
+  word-break: break-all;
+}
+
+.queue__move {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.queue__move button {
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+}
+
+.queue__move button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.app__inner {
+  width: min(94vw, 420px);
+  display: grid;
+  justify-items: center;
+}
+
+.app__admin-bar {
+  width: 100%;
+}
+
+.app__admin-link {
+  margin-top: 12px;
+}

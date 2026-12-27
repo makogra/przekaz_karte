@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import type { RoomState } from '@cardgame/shared';
 import type { UseRoom } from '../state/useRoom';
 import { Avatar } from '../components/Avatar';
+import { AdminControls } from '../components/AdminControls';
+import { SettingsPopup } from './SettingsPopup';
 
 interface Props {
   room: UseRoom;
@@ -13,6 +15,7 @@ interface Props {
  * selector (PRZEKAŻ) and the skip popup (POMIŃ). Every visible label is Polish.
  */
 export function GameScreen({ room }: Props): ReactElement {
+  const [settings, setSettings] = useState(false);
   const st = room.state;
   if (!st) return <div className="card">Łączenie…</div>;
 
@@ -24,7 +27,12 @@ export function GameScreen({ room }: Props): ReactElement {
     <div className="game">
       <header className="game__status">
         <span>{statusText(st.status)}</span>
-        {!room.connected && <span className="pill warn">Reconnecting…</span>}
+        <span className="actions">
+          {!room.connected && <span className="pill warn">Reconnecting…</span>}
+          <button className="btn" onClick={() => setSettings(true)}>
+            Zaproś
+          </button>
+        </span>
       </header>
 
       {st.card ? (
@@ -63,6 +71,8 @@ export function GameScreen({ room }: Props): ReactElement {
         </div>
       )}
 
+      <AdminControls room={room} />
+
       {/* Ranking / who has received cards */}
       <section className="ranking">
         <h3>Kolejka</h3>
@@ -76,6 +86,40 @@ export function GameScreen({ room }: Props): ReactElement {
           ))}
         </ul>
       </section>
+
+      {st.status === 'exhausted' && <ExhaustionRoom room={room} />}
+      {settings && <SettingsPopup room={room} onClose={() => setSettings(false)} />}
+    </div>
+  );
+}
+
+/** Shown when the card pool runs out: the admin chooses, everyone waits. */
+function ExhaustionRoom({ room }: { room: UseRoom }): ReactElement {
+  const st = room.state;
+  if (!st) return <></>;
+  const me = st.players.find((p) => p.id === room.playerId);
+  const isAdmin = me?.isAdmin === true;
+  return (
+    <div className="popup">
+      <div className="popup__panel">
+        <h2>Brakuje kart</h2>
+        <p>Pula kart się wyczerpała.</p>
+        {isAdmin ? (
+          <div className="actions">
+            <button
+              className="btn btn--primary"
+              onClick={() => void room.send('game:enableRepetition', {})}
+            >
+              Powtórz karty
+            </button>
+            <button className="btn" onClick={() => void room.send('game:end', {})}>
+              Zakończ grę
+            </button>
+          </div>
+        ) : (
+          <p className="muted">Administrator zdecyduje, co dalej.</p>
+        )}
+      </div>
     </div>
   );
 }

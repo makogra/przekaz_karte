@@ -9,9 +9,12 @@ DB schema + migrations, CLI) and Phase 2 (pure game engine) are implemented.
 **Phase 3 (server)** is implemented behind the database: admin auth/sessions,
 game creation, invite links, identity lookup, join (with reconnecting same
 player), card selection, the Socket.IO gateway and room-state broadcasts.
-**Phase 4 (client)** is largely implemented: join flow with placeholder avatars,
-a lobby with queue order and admin start, the game screen (recipient picker,
-skip popup, ranking) plus a docker-gated three-context Playwright e2e.
+**Phase 4 (client)** is implemented: join flow with placeholder avatars, a lobby
+with queue order and admin start, the game screen (recipient picker, skip popup,
+ranking), reconnect banner and a docker-gated three-context Playwright e2e.
+**Phase 5 (admin + invitations)** is implemented in the client: admin login,
+create-game screens, start/pause/resume/end, queue reordering, the exhaustion
+choice, and an invite settings popup with a QR code and countdown.
 
 | File | Covers |
 | --- | --- |
@@ -33,7 +36,7 @@ compose.yaml              development Postgres (not built/tracked by tests)
 tsconfig.base.json        strict TypeScript base, shared by every package
 eslint.config.mjs         ESLint flat config (typescript-eslint recommended)
 apps/server/              NestJS server (phases 0–3: health, auth, games, Socket.IO)
-apps/web/                 React + Vite client (phases 4: join, lobby, game, e2e)
+apps/web/                 React + Vite client (phases 4–5: join, lobby, game, admin, e2e)
 packages/shared/          shared message types / Zod schemas / protocol DTOs
 packages/game-engine/     pure turn and vote rules reducer (phase 2 complete)
 ```

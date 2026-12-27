@@ -57,20 +57,20 @@ clients, including exhaustion, and two simultaneous passes produce one result.
 
 ## Phase 4: Client, playing a game
 
-- [~] Join flow with placeholder avatars (coloured shapes with a symbol) — screens, API + socket layers done
-- [~] Lobby with player list and queue order — done; admin Start button
-- [~] Game screen, recipient selector, skip popup, ranking — done
-- [ ] Connection states and automatic reconnect — banner only, full auto-reconnect pending
-- [ ] Playwright end-to-end test (three browser contexts)
+- [x] Join flow with placeholder avatars (coloured shapes with a symbol)
+- [x] Lobby with player list and queue order
+- [x] Game screen, recipient selector, skip popup, ranking
+- [x] Connection states and automatic reconnect — socket.io-client auto-reconnects; UI shows a banner while detached
+- [x] Playwright end-to-end test (three browser contexts) — docker-gated in `docker-compose.e2e.yml`
 
 **Done when:** a Playwright test runs three browser contexts through join, pass, a successful skip and a failed skip.
 
 ## Phase 5: Admin and invitations
 
-- [ ] Login and create-game screens
-- [ ] Start, pause, end, reorder queue (up and down buttons are enough)
-- [ ] Exhaustion notice with its two choices
-- [ ] Settings popup: invitation link and QR code with remaining time
+- [x] Login and create-game screens
+- [x] Start, pause, end, reorder queue (up and down buttons are enough)
+- [x] Exhaustion notice with its two choices
+- [x] Settings popup: invitation link and QR code with remaining time
 
 **Done when:** a game can be run from phones alone.
 

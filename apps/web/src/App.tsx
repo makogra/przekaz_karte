@@ -5,9 +5,11 @@ import { reduceApp, initialState, type AppState } from './state/app';
 import { JoinScreen } from './screens/JoinScreen';
 import { Lobby } from './screens/Lobby';
 import { GameScreen } from './screens/GameScreen';
+import { AdminFlow } from './screens/AdminFlow';
 import { useRoom } from './state/useRoom';
 
 export function App(): ReactElement {
+  const [mode, setMode] = useState<'player' | 'admin'>(() => (readHashKey() === 'admin' ? 'admin' : 'player'));
   const [state, dispatch] = useReducer(reduceApp, initialState);
   const [restored] = useState(() => readStoredJoin());
 
@@ -18,8 +20,8 @@ export function App(): ReactElement {
 
   // Invite links look like `/#CODE`; prefill the join flow from the URL.
   useEffect(() => {
-    const code = readHashCode();
-    if (code) dispatch({ type: 'code', code });
+    const code = readHashKey();
+    if (code && code !== 'admin') dispatch({ type: 'code', code });
   }, []);
 
   useEffect(() => {
@@ -33,20 +35,29 @@ export function App(): ReactElement {
   return (
     <main className="app">
       <h1 className="sr-only">{GAME_NAME}</h1>
-      {screen === 'lobby' ? (
+      {mode === 'admin' ? (
+        <AdminFlow onBack={() => setMode('player')} />
+      ) : screen === 'lobby' ? (
         <Lobby room={room} />
       ) : screen === 'game' ? (
         <GameScreen room={room} />
       ) : (
-        <JoinScreen
-          state={state}
-          onCode={(code) => dispatch({ type: 'code', code })}
-          onInfo={(name, hasPassword) => dispatch({ type: 'info', name, hasPassword })}
-          onUsername={(username) => dispatch({ type: 'username', username })}
-          onAvatar={(avatarKey) => dispatch({ type: 'avatar', avatarKey })}
-          onJoined={(token) => dispatch({ type: 'joined', token })}
-          onError={(message) => dispatch({ type: 'error', message })}
-        />
+        <>
+          <JoinScreen
+            state={state}
+            onCode={(code) => dispatch({ type: 'code', code })}
+            onInfo={(name, hasPassword) => dispatch({ type: 'info', name, hasPassword })}
+            onUsername={(username) => dispatch({ type: 'username', username })}
+            onAvatar={(avatarKey) => dispatch({ type: 'avatar', avatarKey })}
+            onJoined={(token) => dispatch({ type: 'joined', token })}
+            onError={(message) => dispatch({ type: 'error', message })}
+          />
+          {screen === 'join' && (
+            <button className="btn btn--ghost app__admin-link" onClick={() => setMode('admin')}>
+              Panel administratora
+            </button>
+          )}
+        </>
       )}
     </main>
   );
@@ -63,7 +74,7 @@ function readStoredJoin(): { token: string; seatId: string } | null {
   }
 }
 
-function readHashCode(): string {
+function readHashKey(): string {
   return typeof window !== 'undefined' ? decodeURIComponent(window.location.hash.replace(/^#/, '').split('?')[0] ?? '') : '';
 }
 
