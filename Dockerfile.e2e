@@ -5,7 +5,7 @@ FROM node:20-slim AS e2e
 
 RUN corepack enable
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      chromium chromium-driver fonts-noto-color-emoji ca-certificates \
+      chromium chromium-driver fonts-noto-color-emoji ca-certificates curl postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo

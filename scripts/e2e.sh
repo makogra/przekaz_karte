@@ -8,8 +8,8 @@ export DATABASE_URL="${DATABASE_URL:-postgres://cardgame:cardgame@db:5432/cardga
 export PORT=3000
 
 echo "Waiting for Postgres…"
-while ! pg_isready -h db -p 5432 -U cardgame 2>/dev/null; do sleep 1; done
-sleep 1
+while ! pg_isready -h db -p 5432 -U cardgame >/dev/null 2>&1; do sleep 1; done
+echo "Postgres reachable"
 
 echo "Migrating…"
 pnpm --filter @cardgame/server db:migrate
