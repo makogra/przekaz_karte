@@ -5,7 +5,7 @@ FROM node:20-slim AS e2e
 
 RUN corepack enable
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      chromium chromium-driver fonts-noto-color-emoji ca-certificates curl postgresql-client \
+      fonts-noto-color-emoji ca-certificates curl postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo
@@ -14,8 +14,8 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @cardgame/shared build \
  && pnpm --filter @cardgame/game-engine build \
  && pnpm --filter @cardgame/server build \
- && pnpm --filter @cardgame/web build
+ && pnpm --filter @cardgame/web build \
+ && pnpm --filter @cardgame/web exec playwright install --with-deps chromium
 
 ENV NODE_ENV=test
-ENV PLAYWRIGHT_BROWSERS_PATH=0
 ENTRYPOINT ["sh", "/repo/scripts/e2e.sh"]
