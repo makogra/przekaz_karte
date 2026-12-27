@@ -1,0 +1,36 @@
+version: "3.9"
+
+# Fully-dockerized test suite. Spins up a throwaway PostgreSQL and runs the
+# whole workspace test suite (including the DB-backed integration tests) in an
+# app container, then exits with the test result.
+#
+#   docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cardgame
+      POSTGRES_PASSWORD: cardgame
+      POSTGRES_DB: cardgame
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cardgame -d cardgame"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://cardgame:cardgame@db:5432/cardgame
+      NODE_ENV: test
+    command:
+      - sh
+      - -c
+      - |
+        pnpm --filter @cardgame/server db:migrate &&
+        pnpm test

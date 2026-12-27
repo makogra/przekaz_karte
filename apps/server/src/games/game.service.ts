@@ -231,7 +231,7 @@ export class GameService {
         .set({ disconnectedAt: connected ? null : new Date(now) })
         .where(eq(gamePlayers.id, seatId));
       await this.saveGame(game, next.state);
-      await this.broadcast(game.id, next.state, {});
+      await this.broadcast(game.id, next.state);
     });
   }
 
@@ -251,7 +251,7 @@ export class GameService {
       }
       state = await this.applyEffects(game, result.state, result.effects, now);
       await this.saveGame(game, state);
-      await this.broadcast(game.id, state, {});
+      await this.broadcast(game.id, state);
       return { ok: true };
     });
   }
@@ -277,7 +277,7 @@ export class GameService {
         }
       });
       // Rebuild engine queue order to match.
-      const state = this.loadEngine(await this.loadGame(gameId)!);
+      const state = this.loadEngine(game);
       const ordered = orderedSeatIds.slice();
       const engineQueue = state.queue;
       const updated: typeof engineQueue = ordered.filter((id) => engineQueue.includes(id)).concat(
@@ -285,7 +285,7 @@ export class GameService {
       );
       const rebuilt: EngineState = { ...state, queue: updated };
       await this.saveGame(game, rebuilt);
-      await this.broadcast(game.id, rebuilt, {});
+      await this.broadcast(game.id, rebuilt);
       return { ok: true };
     });
   }
@@ -339,11 +339,14 @@ export class GameService {
           break;
         }
         case 'vote-started': {
-          next = await this.openVote(next, game.id, now);
+          next = await this.openVote(next, now);
           break;
         }
         case 'vote-resolved': {
-          await this.db.update(skipVotes).set({ result: eff.result }).where(eq(skipVotes.id, eff.voteId));
+          await this.db
+            .update(skipVotes)
+            .set({ result: eff.result === 'succeeded' ? 'passed' : eff.result })
+            .where(eq(skipVotes.id, eff.voteId));
           break;
         }
         case 'exhausted':
@@ -355,7 +358,7 @@ export class GameService {
     }
 
     // Keep ballots in sync with any open vote's answers.
-    if (next.vote) await this.upsertVote(next.vote, game.id);
+    if (next.vote) await this.upsertVote(next.vote);
     return next;
   }
 
@@ -371,7 +374,7 @@ export class GameService {
       .where(eq(gameCards.id, eff.gameCardId));
   }
 
-  private async openVote(state: EngineState, gameId: string, now: number): Promise<EngineState> {
+  private async openVote(state: EngineState, now: number): Promise<EngineState> {
     const vote = state.vote;
     if (!vote) return state;
     const id = randomUUID();
@@ -388,8 +391,7 @@ export class GameService {
     return next;
   }
 
-  private async upsertVote(vote: EngineVote, gameId: string): Promise<void> {
-    void gameId;
+  private async upsertVote(vote: EngineVote): Promise<void> {
     for (const [seatId, answer] of Object.entries(vote.answers)) {
       await this.db
         .update(skipBallots)
@@ -450,7 +452,7 @@ export class GameService {
   }
 
   /* ---------- broadcast ---------- */
-  private async broadcast(gameId: string, state: EngineState, _opts: Record<string, unknown>): Promise<void> {
+  private async broadcast(gameId: string, state: EngineState): Promise<void> {
     const room = await this.buildRoomState(gameId, state);
     this.broadcaster.emitRoom(gameId, room);
     this.armTimers(gameId, state);

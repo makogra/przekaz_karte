@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -9,14 +9,13 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import type { EngineCommand } from '@cardgame/game-engine';
+import type { Command as EngineCommand } from '@cardgame/game-engine';
 import { ERROR_TEXT, SOCKET_EVENT } from '@cardgame/shared';
 import { GameService } from '../games/game.service';
 import { RoomBroadcaster } from '../rooms/room.broadcast';
 
-interface SocketPayload<T = Record<string, unknown>> extends Record<string, unknown> {
+interface SocketPayload extends Record<string, unknown> {
   type: string;
-  [k: string]: unknown;
 }
 
 @WebSocketGateway({ namespace: '/rooms', cors: { origin: true, credentials: true } })
@@ -126,7 +125,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       case 'game:resume':
         return { type: 'resume', actor };
       case 'game:enableRepetition':
-        return { type: 'enableRepetition', actor };
+        return { type: 'enableRepetition' };
       case 'game:end':
         return { type: 'end' };
       default:

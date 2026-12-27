@@ -1,0 +1,20 @@
+# Test image for @cardgame: installs workspace deps and runs the whole test suite.
+FROM node:20-slim AS base
+
+RUN corepack enable
+
+WORKDIR /repo
+
+# Install dependencies from the lockfile.
+COPY pnpm-lock.yaml ./
+COPY package.json pnpm-workspace.yaml ./
+COPY apps apps
+COPY packages packages
+COPY tsconfig.base.json eslint.config.mjs ./
+
+RUN pnpm install --frozen-lockfile
+
+# Default compiles fine on the host; tscompiled build of shared/engine is rebuilt
+# by the test command via `pnpm build`.
+ENV NODE_ENV=test
+CMD ["pnpm", "test"]

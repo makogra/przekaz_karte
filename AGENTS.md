@@ -4,9 +4,12 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Project state
 
-**Phase 0 (skeleton) is implemented** as a pnpm workspace. There is still no game
-logic, database schema or UI beyond an empty shell; those land in phases 1–5 of
-`docs/implementation-plan.md`.
+**Phase 0 (skeleton) is implemented** as a pnpm workspace. Phase 1 (cards/import,
+DB schema + migrations, CLI) and Phase 2 (pure game engine) are implemented.
+**Phase 3 (server)** is implemented behind the database: admin auth/sessions,
+game creation, invite links, identity lookup, join (with reconnecting same
+player), card selection, the Socket.IO gateway and room-state broadcasts. The
+UI in `apps/web` is still an empty shell.
 
 | File | Covers |
 | --- | --- |
@@ -27,10 +30,10 @@ pnpm-workspace.yaml
 compose.yaml              development Postgres (not built/tracked by tests)
 tsconfig.base.json        strict TypeScript base, shared by every package
 eslint.config.mjs         ESLint flat config (typescript-eslint recommended)
-apps/server/              NestJS server (phase 0: health endpoint + serves web build)
+apps/server/              NestJS server (phases 0–3: health, auth, games, Socket.IO)
 apps/web/                 React + Vite client (phase 0: empty shell)
-packages/shared/          shared message types / Zod schemas (branding stub so far)
-packages/game-engine/     pure turn and vote rules (phase 0: MIN_PLAYERS stub only)
+packages/shared/          shared message types / Zod schemas / protocol DTOs
+packages/game-engine/     pure turn and vote rules reducer (phase 2 complete)
 ```
 
 ## Tooling and commands
@@ -73,8 +76,29 @@ The server serves the built web client from `apps/web/dist` when present; in
 development Vite serves it on port 5173 and the server listens on port 3000.
 Challenge `/api/health`.
 
-PostgreSQL for later phases lives in `compose.yaml`; bring the database up with
-`docker compose up -d db`. Phase 0 does not use it.
+PostgreSQL local development lives in `compose.yaml`; bring it up with
+`docker compose up -d db`.
+
+### Database-backed commands (need Postgres up)
+
+| Command | What it does |
+| --- | --- |
+| `pnpm --filter @cardgame/server db:migrate` | Apply `apps/server/migrations/*.sql` |
+| `pnpm --filter @cardgame/server cards:import` | Import `cards/*.json` into the DB |
+| `pnpm --filter @cardgame/server admin:create` | Insert an admin (hashed password) |
+
+### Fully-Dockerized test command (recommended)
+
+Spins up a throwaway PostgreSQL and runs the whole workspace suite (unit +
+DB-backed integration tests) in an app container, exiting with the test result:
+
+```sh
+docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
+```
+
+The `db` service health-gates `tests`, which applies migrations and then runs
+`pnpm test`. Locally (no Postgres reachable), the integration tests in
+`apps/server/src/integration/` self-skip; the same command runs them fully.
 
 ## The product
 
