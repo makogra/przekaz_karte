@@ -19,6 +19,7 @@ import { selectCard } from './card.selection';
 import { buildRoomState, type RoomPlayerMeta } from '../rooms/room.state';
 import { RoomBroadcaster } from '../rooms/room.broadcast';
 import { generateToken, hashToken } from '../auth/tokens';
+import { verifyPassword } from '../auth/password';
 import { normalizeName, isAvatarKey } from './identity';
 
 export interface InviteInfo {
@@ -137,11 +138,12 @@ export class GameService {
   /* ---------- invite lookups ---------- */
   async findInvite(code: string): Promise<InviteInfo | null> {
     const [row] = await this.db
-      .select({ gameId: games.id, name: games.name, passwordHash: games.passwordHash })
+      .select({ gameId: games.id, name: games.name, passwordHash: games.passwordHash, expiresAt: invites.expiresAt })
       .from(invites)
       .innerJoin(games, eq(games.id, invites.gameId))
       .where(eq(invites.code, code));
-    return row ? { gameId: row.gameId, name: row.name, hasPassword: row.passwordHash != null } : null;
+    if (!row || row.expiresAt.getTime() <= Date.now()) return null;
+    return { gameId: row.gameId, name: row.name, hasPassword: row.passwordHash != null };
   }
 
   async createInvite(gameId: string, seatId: string | null): Promise<string> {
@@ -165,7 +167,13 @@ export class GameService {
   }
 
   /* ---------- join ---------- */
-  async join(code: string, username: string, avatarKey: string, password: string | undefined): Promise<JoinResult> {
+  async join(
+    code: string,
+    username: string,
+    avatarKey: string,
+    password: string | undefined,
+    hasAdminSession = false,
+  ): Promise<JoinResult> {
     const invite = await this.findInvite(code);
     if (!invite) throw new Error('INVITE_UNKNOWN');
     if (invite.hasPassword && !password) throw new Error('PASSWORD_REQUIRED');
@@ -175,6 +183,10 @@ export class GameService {
     return this.withLock(invite.gameId, async () => {
       const game = await this.loadGame(invite.gameId);
       if (!game) throw new Error('GAME_UNKNOWN');
+      if (game.status === 'ended') throw new Error('GAME_ENDED');
+      if (game.passwordHash && !(await verifyPassword(game.passwordHash, password ?? ''))) {
+        throw new Error('BAD_PASSWORD');
+      }
 
       const person = await this.findOrCreatePerson(username, avatarKey);
       const token = generateToken();
@@ -186,6 +198,8 @@ export class GameService {
 
       let seat: GamePlayer;
       if (existing) {
+        // Name + avatar is enough to reclaim a seat, but not the administrator's.
+        if (existing.isAdmin && !hasAdminSession) throw new Error('ADMIN_SEAT');
         const [updated] = await this.db
           .update(gamePlayers)
           .set({ sessionTokenHash: hashToken(token), disconnectedAt: null })
@@ -211,7 +225,10 @@ export class GameService {
         seat = created;
       }
 
-      const state = reduce(this.loadEngine(game), { type: 'join', playerId: seat.id }, Date.now()).state;
+      let state = this.loadEngine(game);
+      if (!state.players[seat.id]) {
+        state = reduce(state, { type: 'join', playerId: seat.id }, Date.now()).state;
+      }
       await this.saveGame(game, state);
       return { gamePlayerId: seat.id, gameId: game.id, sessionToken: token };
     });
@@ -272,6 +289,11 @@ export class GameService {
         if (!seats.some((s) => s.id === id)) return { ok: false, error: 'BAD_REORDER' };
       }
       await this.db.transaction(async (tx) => {
+        // (game_id, queue_position) is unique, so park every seat on a negative
+        // position first; otherwise swapping two seats collides mid-update.
+        for (let i = 0; i < orderedSeatIds.length; i += 1) {
+          await tx.update(gamePlayers).set({ queuePosition: -(i + 1) }).where(eq(gamePlayers.id, orderedSeatIds[i]!));
+        }
         for (let i = 0; i < orderedSeatIds.length; i += 1) {
           await tx.update(gamePlayers).set({ queuePosition: i + 1 }).where(eq(gamePlayers.id, orderedSeatIds[i]!));
         }
@@ -516,7 +538,7 @@ export class GameService {
     const delay = Math.max(1, due - Date.now());
     const timer = setTimeout(() => {
       this.timers.delete(gameId);
-      void this.tick(gameId);
+      this.tick(gameId).catch((err: unknown) => console.error('Timer error', err));
     }, delay);
     this.timers.set(gameId, timer);
   }
@@ -524,7 +546,7 @@ export class GameService {
   private nextDeadline(state: EngineState): number | null {
     const candidates: number[] = [];
     if (state.vote) candidates.push(state.vote.deadline);
-    if (state.activeGraceDueAt !== null) candidates.push(state.activeGraceDueAt);
+    if (state.status === 'running' && state.activeGraceDueAt !== null) candidates.push(state.activeGraceDueAt);
     return candidates.length ? Math.min(...candidates) : null;
   }
 
@@ -540,12 +562,25 @@ export class GameService {
     return created;
   }
 
-  /** After a restart, no timers survive: running games come back paused. */
+  /** After a restart, no timers or sockets survive: running games come back paused. */
   async recoverAfterRestart(): Promise<void> {
-    await this.db
-      .update(games)
-      .set({ status: 'paused' })
-      .where(sql`status = 'running'`);
+    const rows = await this.db.select().from(games).where(sql`status <> 'ended'`);
+    for (const game of rows) {
+      const state = this.loadEngine(game);
+      if (state.vote) {
+        await this.db.update(skipVotes).set({ result: 'cancelled' }).where(eq(skipVotes.id, state.vote.id));
+      }
+      const players: EngineState['players'] = {};
+      for (const id of state.queue) players[id] = { connected: false, disconnectedAt: Date.now() };
+      await this.db.update(gamePlayers).set({ disconnectedAt: new Date() }).where(eq(gamePlayers.gameId, game.id));
+      await this.saveGame(game, {
+        ...state,
+        status: state.status === 'running' ? 'paused' : state.status,
+        players,
+        vote: null,
+        activeGraceDueAt: null,
+      });
+    }
   }
 }
 

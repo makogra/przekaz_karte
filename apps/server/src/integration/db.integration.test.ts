@@ -13,32 +13,26 @@ import { createPool, databaseUrl } from '../db/db';
 import { migrate } from '../cli/migrate';
 import { importCards } from '../cli/cards-import';
 import { selectCard } from '../games/card.selection';
+import { probeDatabase } from './probe';
 import type { Pool } from 'pg';
 
 const url = databaseUrl();
 let pool: Pool;
-let dbReady = false;
 
-beforeAll(async () => {
-  pool = createPool(url);
-  pool.on('error', () => undefined);
-  try {
-    const client = await pool.connect();
-    await client.query('SELECT 1');
-    client.release();
-    dbReady = true;
-    await migrate(pool);
-  } catch {
-    dbReady = false;
-  }
-});
-
-afterAll(async () => {
-  if (pool) await pool.end().catch(() => undefined);
-});
+const dbReady = await probeDatabase(url);
+const testIf = dbReady ? it : it.skip;
 
 describe('db integration (Phase 1)', () => {
-  const testIf = dbReady ? it : it.skip;
+  beforeAll(async () => {
+    if (!dbReady) return;
+    pool = createPool(url);
+    pool.on('error', () => undefined);
+    await migrate(pool);
+  });
+
+  afterAll(async () => {
+    if (pool) await pool.end().catch(() => undefined);
+  });
 
   testIf('import is idempotent and text edits keep the card id', async () => {
     if (!dbReady) return;

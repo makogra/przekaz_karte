@@ -33,7 +33,7 @@ export class AuthController {
     res.cookie(ADMIN_COOKIE, session.token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: false,
+      secure: process.env['NODE_ENV'] === 'production',
       expires: session.expiresAt,
       path: '/',
     });

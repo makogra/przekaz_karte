@@ -12,7 +12,14 @@ async function bootstrap(): Promise<void> {
   // the compiled file's own directory so it works regardless of the working
   // directory the server is launched from.
   const webDist = resolve(__dirname, '..', '..', 'web', 'dist');
-  app.useStaticAssets(webDist, { maxAge: '1y' });
+  app.useStaticAssets(webDist, {
+    maxAge: '1y',
+    // Only /assets/* have hashed names; the rest must be revalidated or phones
+    // keep the old version after a redeploy.
+    setHeaders: (res, path) => {
+      if (!path.includes('/assets/')) res.setHeader('cache-control', 'no-cache');
+    },
+  });
 
   app.enableCors();
 

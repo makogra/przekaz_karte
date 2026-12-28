@@ -24,10 +24,18 @@ export async function importCards(
 
   // 1. Validate every file before touching the database.
   const files = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
+  // An empty folder (wrong path, failed download) would deactivate every card.
+  if (files.length === 0) throw new Error(`Brak plików .json w ${dir}.`);
   const proposed: ParsedCategory[] = [];
+  const seenIds = new Set<string>();
   for (const file of files) {
     const raw = await readFile(resolve(dir, file), 'utf8');
-    proposed.push(parseCategory(JSON.parse(raw), categoryNameFromFile(file)));
+    const category = parseCategory(JSON.parse(raw), categoryNameFromFile(file));
+    for (const card of category.cards) {
+      if (seenIds.has(card.id)) throw new Error(`Duplikat id „${card.id}” (plik ${file}).`);
+      seenIds.add(card.id);
+    }
+    proposed.push(category);
   }
 
   // 2. Load current state.

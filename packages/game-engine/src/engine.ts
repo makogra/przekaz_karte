@@ -215,7 +215,7 @@ function handTurn(state: EngineState, playerId: string): EngineState {
 /** Ends in a pause when there is nobody connected left to be active. */
 function maybePause(state: EngineState, effects: Effect[]): EngineState {
   if (connectedIds(state).length === 0) {
-    effects.push({ type: 'vote-resolved', voteId: state.vote?.id ?? 'none', result: 'cancelled' });
+    if (state.vote) effects.push({ type: 'vote-resolved', voteId: state.vote.id, result: 'cancelled' });
     return { ...state, status: 'paused', activePlayerId: null, card: null, vote: null, activeGraceDueAt: null };
   }
   return state;
@@ -344,7 +344,7 @@ export function reduce(state: EngineState, command: Command, now: number): Engin
       if (next.vote && now >= next.vote.deadline) {
         next = closeVote(next, 'failed', effects); // vote fails on timeout (silent voters)
       }
-      if (next.activeGraceDueAt !== null && now >= next.activeGraceDueAt) {
+      if (next.status === 'running' && next.activeGraceDueAt !== null && now >= next.activeGraceDueAt) {
         next = expireActiveGrace(next, effects);
       }
       return { state: next, effects };
@@ -392,6 +392,8 @@ export function reduce(state: EngineState, command: Command, now: number): Engin
     case 'resume': {
       if (state.status !== 'paused') return { state, effects };
       const next: EngineState = { ...state, status: 'running' };
+      // Everyone dropping leaves nobody active; hand the turn to someone present.
+      if (!next.activePlayerId) next.activePlayerId = connectedIds(next)[0] ?? null;
       if (next.activePlayerId && !next.card) {
         effects.push({ type: 'deal', forPlayerId: next.activePlayerId });
       }

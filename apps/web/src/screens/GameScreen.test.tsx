@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { RoomState } from '@cardgame/shared';
 import { GameScreen } from '../screens/GameScreen';
 import type { UseRoom } from '../state/useRoom';
@@ -54,11 +54,19 @@ describe('GameScreen', () => {
     );
   });
 
-  it('swaps the skip button for the vote popup once a vote is open', () => {
+  it('keeps PRZEKAŻ available after a failed vote', () => {
+    render(<GameScreen room={makeRoom({ state: roomState({ canSkip: false }) })} />);
+    expect(screen.getByText('PRZEKAŻ')).toBeTruthy();
+    expect(screen.queryByText('POMIŃ')).toBeNull();
+  });
+
+  it('shows the vote popup to a voter, not to the active player', () => {
     const send = vi.fn(async () => ({ ok: true }));
     const vote = { id: 'v1', deadline: new Date(Date.now() + 5000).toISOString(), pendingPlayerIds: ['p2'] };
     render(<GameScreen room={makeRoom({ state: roomState({ vote, canSkip: false }), send })} />);
-    expect(screen.queryByText('POMIŃ')).toBeNull();
-    expect(screen.getByText(/Czy pominąć/)).toBeTruthy();
+    expect(screen.queryByText('ZGADZAM SIĘ')).toBeNull();
+    cleanup();
+    render(<GameScreen room={makeRoom({ state: roomState({ vote, canSkip: false }), playerId: 'p2' })} />);
+    expect(screen.getByText('ZGADZAM SIĘ')).toBeTruthy();
   });
 });

@@ -16,12 +16,16 @@ import { migrate } from '../cli/migrate';
 import { hashPassword } from '../auth/password';
 import { AppModule } from '../app.module';
 import { GameService } from '../games/game.service';
+import { probeDatabase } from './probe';
 import type { RoomState } from '@cardgame/shared';
 import type { Pool } from 'pg';
 
 const url = databaseUrl();
 let pool: Pool;
-let dbReady = false;
+// Probe at module load (before describe skip is collected) so the suite is
+// enabled exactly when a real Postgres is reachable via DATABASE_URL.
+const dbReady = await probeDatabase(url);
+const describeIf = dbReady ? describe : describe.skip;
 let app: NestExpressApplication;
 let baseUrl: string;
 let code = '';
@@ -33,17 +37,9 @@ let categoryId = '';
 const clients: ClientSocket[] = [];
 
 beforeAll(async () => {
+  if (!dbReady) return;
   pool = createPool(url);
   pool.on('error', () => undefined);
-  try {
-    const client = await pool.connect();
-    await client.query('SELECT 1');
-    client.release();
-    dbReady = true;
-  } catch {
-    dbReady = false;
-    return;
-  }
 
   await migrate(pool);
   await pool.query('TRUNCATE games, admins, players, categories, cards RESTART IDENTITY CASCADE');
@@ -82,8 +78,6 @@ afterAll(async () => {
   if (pool) await pool.end().catch(() => undefined);
 });
 
-const describeIf = dbReady ? describe : describe.skip;
-
 describeIf('full game over three sockets', () => {
   function connect(token: string): ClientSocket {
     const client = ioc(`${baseUrl}/rooms`, { auth: { token }, transports: ['websocket'], forceNew: true });
@@ -100,18 +94,22 @@ describeIf('full game over three sockets', () => {
     client.on('room:state', (s: RoomState) => { holder.latest = s; });
   }
 
-  function commandAck(client: ClientSocket): Promise<{ ok?: boolean; error?: string; code?: string }> {
+  const clientReqCounters = new Map<ClientSocket, number>();
+
+  function commandAck(client: ClientSocket, reqId: number): Promise<{ ok?: boolean; error?: string; code?: string }> {
     return new Promise((resolve) => {
       const onAck = (v: Record<string, unknown>) => {
+        if ((v as { reqId?: number }).reqId !== reqId) return;
         client.off('command:error', onErr);
         resolve(v as { ok?: boolean });
       };
-      const onErr = (v: { error?: string }) => {
+      const onErr = (v: { error?: string; reqId?: number }) => {
+        if (v.reqId !== undefined && v.reqId !== reqId) return;
         client.off('command:ack', onAck);
         resolve({ error: v.error });
       };
-      client.once('command:ack', onAck);
-      client.once('command:error', onErr);
+      client.on('command:ack', onAck);
+      client.on('command:error', onErr);
     });
   }
 
@@ -120,8 +118,11 @@ describeIf('full game over three sockets', () => {
     type: string,
     extra: Record<string, unknown> = {},
   ): Promise<{ ok?: boolean; error?: string; code?: string }> {
-    const ack = commandAck(client);
-    client.emit('command', { type, ...extra });
+    const counter = clientReqCounters.get(client) ?? 0;
+    const reqId = counter + 1;
+    clientReqCounters.set(client, reqId);
+    const ack = commandAck(client, reqId);
+    client.emit('command', { type, ...extra, reqId });
     return ack;
   }
 
@@ -173,18 +174,21 @@ describeIf('full game over three sockets', () => {
     const started = send(adminClient, 'game:start');
     const ack = await started;
     expect(ack.error).toBeUndefined();
-    // Wait for a running snapshot with a card.
-    let st = await onceEvent(adminClient);
-    for (let i = 0; i < 5 && st.status !== 'running'; i += 1) st = await onceEvent(adminClient);
-    expect(st.status).toBe('running');
-    expect(st.activePlayerId).toBeTruthy();
-    expect(st.card).toBeTruthy();
+    // Poll the tracked state until it reaches a running snapshot with a card.
+    let st: RoomState | null = null;
+    for (let i = 0; i < 20; i += 1) {
+      st = adminH.latest;
+      if (st && st.status === 'running' && st.card) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(st).not.toBeNull();
+    expect(st!.status).toBe('running');
+    expect(st!.activePlayerId).toBeTruthy();
+    expect(st!.card).toBeTruthy();
   }, 10000);
 
   it('passes the card and the turn advances to the next player', async () => {
-    let st = await onceEvent(adminClient);
-    await new Promise((r) => setTimeout(r, 100)); // ensure we have the fresh state
-    st = adminH.latest! ?? st;
+    const st = await currentState(adminH);
     const active = st.activePlayerId!;
     const cardId = st.card!.gameCardId;
     const target = st.players.find((p) => p.id !== active)!;
@@ -234,11 +238,17 @@ describeIf('full game over three sockets', () => {
     const s = await currentState(adminH);
     expect(s.card).toBeTruthy();
     const cardId = s.card!.gameCardId;
-    const targetId = s.players.find((p) => p.id !== s.activePlayerId)!.id;
-    const a = commandAck(adminClient);
-    const b = commandAck(adminClient);
-    adminClient.emit('command', { type: 'turn:pass', gameCardId: cardId, toGamePlayerId: targetId });
-    adminClient.emit('command', { type: 'turn:pass', gameCardId: cardId, toGamePlayerId: targetId });
+    const activeId = s.activePlayerId!;
+    const targetId = s.players.find((p) => p.id !== activeId)!.id;
+    const activeSock = socketForPlayer(activeId)!;
+    const counter = clientReqCounters.get(activeSock) ?? 0;
+    const ra1 = counter + 1;
+    const rb1 = counter + 2;
+    clientReqCounters.set(activeSock, rb1);
+    const a = commandAck(activeSock, ra1);
+    const b = commandAck(activeSock, rb1);
+    activeSock.emit('command', { type: 'turn:pass', gameCardId: cardId, toGamePlayerId: targetId, reqId: ra1 });
+    activeSock.emit('command', { type: 'turn:pass', gameCardId: cardId, toGamePlayerId: targetId, reqId: rb1 });
     const [ra, rb] = await Promise.all([a, b]);
     const acceptedCount = [ra, rb].filter((x) => !x.error).length;
     // Exactly one of the two racing passes may be accepted.
@@ -254,7 +264,8 @@ describeIf('full game over three sockets', () => {
       const active = s.activePlayerId;
       const target = s.players.find((p) => p.id !== active);
       if (!target) { await sleep(50); continue; }
-      void send(adminClient, 'turn:pass', { gameCardId: s.card.gameCardId, toGamePlayerId: target.id });
+      const activeSock = socketForPlayer(active) ?? adminClient;
+      void send(activeSock, 'turn:pass', { gameCardId: s.card.gameCardId, toGamePlayerId: target.id });
       await sleep(120);
     }
     let exhausted = false;
@@ -275,9 +286,14 @@ describeIf('full game over three sockets', () => {
   }
 
   function socketForPlayer(id: string): ClientSocket | null {
-    if (adminH.latest?.players.some((p) => p.id === id)) return adminClient;
-    if (p2H.latest?.players.some((p) => p.id === id)) return p2Client;
-    if (p3H.latest?.players.some((p) => p.id === id)) return p3Client;
+    const seats: Array<[string, ClientSocket, { latest: RoomState | null }]> = [
+      ['Admin', adminClient, adminH],
+      ['Basia', p2Client, p2H],
+      ['Celina', p3Client, p3H],
+    ];
+    for (const [name, sock, holder] of seats) {
+      if (holder.latest?.players.some((p) => p.id === id && p.name === name)) return sock;
+    }
     return null;
   }
 });

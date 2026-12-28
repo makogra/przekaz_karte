@@ -54,7 +54,7 @@ async function joinViaPage(page: Page, code: string, name: string, avatar: strin
   await page.waitForTimeout(150);
   await page.locator('.avatar-btn', { hasText: '' }).nth(avatar.charCodeAt(0) - 97).click();
   await page.waitForSelector('.lobby, .game', { timeout: 20_000 });
-  const got = await page.evaluate(() => sessionStorage.getItem('card_join'));
+  const got = await page.evaluate(() => localStorage.getItem('card_join'));
   expect(got).toBeTruthy();
   return (JSON.parse(got ?? '{}') as { seatId: string }).seatId;
 }
@@ -143,10 +143,12 @@ test('three players join and play a full game', async ({ browser }) => {
     adminSocket.on('connect', () => adminSocket.emit('command', { type: 'game:start' }));
     adminSocket.on('room:state', (s: RoomState) => {
       adminState = s;
-      // Resolve on the first running snapshot too.
+      // Resolve as soon as we have our first running snapshot with a card so
+      // the test can go on and drive the turn; waitRunning() below re-checks.
+      if (s.status === 'running' && s.card) resolve();
     });
     adminSocket.on('connect_error', reject);
-    adminSocket.on('disconnect', () => {});
+    adminSocket.on('disconnect', () => resolve());
   });
   await waitRunning(adminSocket, now);
 
@@ -163,18 +165,27 @@ test('three players join and play a full game', async ({ browser }) => {
   // A successful skip vote on whichever browser page is active next.
   const requester = await browserActivePage(adminSocket, now, browserSeats, pages);
   await requester.click('button:has-text("POMIŃ")');
-  await expect(requester.locator('.popup')).toBeVisible();
+  await expect(requester.getByText('Trwa głosowanie')).toBeVisible();
   const voter = pages.find((p) => p !== requester)!;
-  await voter.click('.popup button:has-text("Tak")');
-  await expect(requester.locator('.popup')).not.toBeVisible({ timeout: 20_000 });
+  await voter.click('.popup button:text-is("ZGADZAM SIĘ")');
+  await expect(requester.getByText('Trwa głosowanie')).not.toBeVisible({ timeout: 20_000 });
 
   // A failed skip: active requests POMIŃ, a voter disagrees, popup closes.
   const fr = await browserActivePage(adminSocket, now, browserSeats, pages);
   await fr.click('button:has-text("POMIŃ")');
-  await expect(fr.locator('.popup')).toBeVisible();
+  await expect(fr.getByText('Trwa głosowanie')).toBeVisible();
   const fv = pages.find((p) => p !== fr)!;
-  await fv.click('.popup button:has-text("Nie")');
-  await expect(fr.locator('.popup')).not.toBeVisible({ timeout: 20_000 });
+  await fv.click('.popup button:text-is("NIE ZGADZAM SIĘ")');
+  await expect(fv.locator('.popup')).not.toBeVisible();
+  // Others may still agree, so the vote fails only at its 20 s timeout. The
+  // active player then keeps the card and can still pass it.
+  await expect(fr.getByText('Trwa głosowanie')).not.toBeVisible({ timeout: 30_000 });
+  await expect(fr.getByRole('button', { name: 'PRZEKAŻ' })).toBeVisible();
+  await expect(fr.getByRole('button', { name: 'POMIŃ', exact: true })).not.toBeVisible();
+
+  // A refresh keeps the player's seat.
+  await fr.reload();
+  await expect(fr.getByText('Twoja kolej')).toBeVisible({ timeout: 20_000 });
 
   await ctx1.close();
   await ctx2.close();

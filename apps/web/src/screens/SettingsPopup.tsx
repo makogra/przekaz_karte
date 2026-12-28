@@ -18,24 +18,22 @@ const INVITE_MS = 10 * 60 * 1000;
  * Any player in the room can generate a new one (architecture: mid-game too).
  */
 export function SettingsPopup({ room, onClose }: Props): ReactElement {
-  const [code, setCode] = useState<string | null>(null);
   const [link, setLink] = useState<string>('');
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
 
-  const refresh = !code;
-  useEffect(() => {
-    if (!refresh) return;
+  async function generate(): Promise<void> {
     setBusy(true);
-    void room.send('invite:create', {}).then((ack) => {
-      setBusy(false);
-      const newCode = ack.code;
-      if (!newCode) return;
-      setCode(newCode);
-      setLink(buildInviteUrl(newCode));
-      setExpiresAt(Date.now() + INVITE_MS);
-    });
+    const ack = await room.send('invite:create', {});
+    setBusy(false);
+    if (!ack.code) return;
+    setLink(buildInviteUrl(ack.code));
+    setExpiresAt(Date.now() + INVITE_MS);
+  }
+
+  useEffect(() => {
+    void generate();
   }, []);
 
   // Countdown ticker while the popup is open.
@@ -75,7 +73,7 @@ export function SettingsPopup({ room, onClose }: Props): ReactElement {
               >
                 Kopiuj link
               </button>
-              <button className="btn" disabled={busy} onClick={() => setCode(null)}>
+              <button className="btn" disabled={busy} onClick={() => void generate()}>
                 Nowy link
               </button>
             </div>

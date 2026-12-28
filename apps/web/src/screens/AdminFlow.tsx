@@ -1,23 +1,22 @@
 import { useReducer } from 'react';
 import type { ReactElement } from 'react';
-import { reduceAdmin, initialAdminState, type AdminSession, type AdminState } from '../state/admin';
+import { reduceAdmin, initialAdminState } from '../state/admin';
+import type { StoredSession } from '../state/session';
 import { AdminLogin } from './AdminLogin';
 import { AdminCreate } from './AdminCreate';
-import { Lobby } from './Lobby';
-import { GameScreen } from './GameScreen';
-import { useRoom } from '../state/useRoom';
 
 interface Props {
   onBack: () => void;
+  /** Hands the admin's seat to the app, which stores it like any player's. */
+  onCreated: (session: StoredSession) => void;
 }
 
 /**
- * Phase 5 admin path: log in, create a game, then drive it as the admin seat in
- * the room (lobby controls, pause/resume/end, exhaustion choice, invite popup).
+ * Phase 5 admin path: log in and create a game. The admin then plays in the
+ * normal room screens, which show the admin controls for their seat.
  */
-export function AdminFlow({ onBack }: Props): ReactElement {
+export function AdminFlow({ onBack, onCreated }: Props): ReactElement {
   const [state, dispatch] = useReducer(reduceAdmin, initialAdminState);
-  const session = state.session;
 
   return (
     <div className="app__inner">
@@ -34,37 +33,12 @@ export function AdminFlow({ onBack }: Props): ReactElement {
 
       {state.screen === 'create' && (
         <AdminCreate
-          onCreated={(s) => dispatch({ type: 'created', session: s })}
+          onCreated={(s) => onCreated({ token: s.token, seatId: s.seatId, code: s.code })}
           onError={(message) => dispatch({ type: 'error', message })}
           onLogout={() => dispatch({ type: 'logout' })}
         />
       )}
 
-      {state.screen === 'room' && session && (
-        <AdminRoom session={session} onLeave={() => dispatch({ type: 'logout' })} />
-      )}
     </div>
   );
 }
-
-function AdminRoom({ session, onLeave }: { session: AdminSession; onLeave: () => void }): ReactElement {
-  const room = useRoom(session.token, session.seatId);
-  const st = room.state;
-
-  if (!st) return <div className="card">Łączenie…</div>;
-
-  return (
-    <>
-      <header className="game__status app__admin-bar">
-        <span className="muted">Admin</span>
-        <button className="btn btn--ghost" onClick={onLeave}>
-          Wyjdź
-        </button>
-      </header>
-      {st.status === 'lobby' ? <Lobby room={room} /> : <GameScreen room={room} />}
-    </>
-  );
-}
-
-/** Re-exported so App can reference the stored session shape if needed. */
-export type { AdminState };

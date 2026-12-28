@@ -57,7 +57,12 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   async handleDisconnect(socket: Socket): Promise<void> {
     const seatId = socket.data['seatId'] as string | undefined;
     const gameId = socket.data['gameId'] as string | undefined;
-    if (seatId && gameId) {
+    // A refresh can open the new socket before the old one closes; the seat is
+    // only disconnected once no socket of its own is left.
+    const stillHere = [...socket.nsp.sockets.values()].some(
+      (other) => other.id !== socket.id && other.data['seatId'] === seatId,
+    );
+    if (seatId && gameId && !stillHere) {
       await this.game.setConnected(gameId, seatId, false);
     }
   }
@@ -69,20 +74,21 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   ): Promise<void> {
     const gameId = socket.data['gameId'] as string;
     const seatId = socket.data['seatId'] as string;
+    const reqId = payload['reqId'] as number | undefined;
     if (!gameId || !seatId) {
-      socket.emit('command:error', { error: 'UNAUTHORIZED' });
+      socket.emit('command:error', { error: 'UNAUTHORIZED', reqId });
       return;
     }
 
     try {
       const result = await this.dispatch(gameId, seatId, payload);
       if ('error' in result && result.error) {
-        socket.emit('command:error', { error: result.error, text: ERROR_TEXT[result.error] });
+        socket.emit('command:error', { error: result.error, text: ERROR_TEXT[result.error], reqId });
       } else {
-        socket.emit('command:ack', result.ack ?? { ok: true });
+        socket.emit('command:ack', { ...(result.ack ?? { ok: true }), reqId });
       }
     } catch (e) {
-      socket.emit('command:error', { error: 'INTERNAL', text: (e as Error).message });
+      socket.emit('command:error', { error: 'INTERNAL', text: (e as Error).message, reqId });
     }
   }
 

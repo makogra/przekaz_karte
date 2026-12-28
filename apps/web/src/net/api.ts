@@ -18,6 +18,22 @@ export interface JoinResult {
 
 export const API_BASE = '/api';
 
+const HTTP_ERRORS: Record<string, string> = {
+  INVITE_UNKNOWN: 'Zaproszenie wygasło lub nie istnieje.',
+  PASSWORD_REQUIRED: 'Podaj hasło gry.',
+  BAD_PASSWORD: 'Błędne hasło gry.',
+  BAD_USERNAME: 'Podaj imię.',
+  BAD_AVATAR: 'Wybierz awatar.',
+  GAME_ENDED: 'Ta gra już się zakończyła.',
+  ADMIN_SEAT: 'To miejsce administratora. Wybierz inne imię lub awatar.',
+};
+
+async function errorText(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { message?: string } | null;
+  const message = body?.message;
+  return message ? (HTTP_ERRORS[message] ?? message) : `HTTP ${res.status}`;
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
@@ -26,8 +42,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(text || `HTTP ${res.status}`);
+    throw new Error(await errorText(res));
   }
   return (await res.json()) as T;
 }
@@ -35,8 +50,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, { credentials: 'include' });
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(text || `HTTP ${res.status}`);
+    throw new Error(await errorText(res));
   }
   return (await res.json()) as T;
 }

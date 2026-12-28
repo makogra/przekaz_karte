@@ -9,14 +9,16 @@ import { SettingsPopup } from './SettingsPopup';
 
 interface Props {
   room: UseRoom;
+  onLeave?: () => void;
 }
 
 /**
  * The in-game screen: shows the current card, who is active, the recipient
  * selector (PRZEKAŻ) and the skip popup (POMIŃ). Every visible label is Polish.
  */
-export function GameScreen({ room }: Props): ReactElement {
+export function GameScreen({ room, onLeave }: Props): ReactElement {
   const [settings, setSettings] = useState(false);
+  const [ranking, setRanking] = useState(false);
   useWakeLock(true);
   const st = room.state;
   if (!st) return <div className="card">Łączenie…</div>;
@@ -30,7 +32,11 @@ export function GameScreen({ room }: Props): ReactElement {
       <header className="game__status">
         <span>{statusText(st.status)}</span>
         <span className="actions">
-          {!room.connected && <span className="pill warn">Reconnecting…</span>}
+          {!room.connected && <span className="pill warn">Łączenie ponowne…</span>}
+          <span className="pill">Twoje karty: {me?.received ?? 0}</span>
+          <button className="btn" onClick={() => setRanking(true)}>
+            RANKING
+          </button>
           <button className="btn" onClick={() => setSettings(true)}>
             Zaproś
           </button>
@@ -55,14 +61,16 @@ export function GameScreen({ room }: Props): ReactElement {
         </div>
       )}
 
-      {st.vote && (
+      {st.vote && room.playerId && st.vote.pendingPlayerIds.includes(room.playerId) ? (
         <SkipPopup room={room} />
+      ) : (
+        st.vote && <p className="muted">Trwa głosowanie nad pominięciem…</p>
       )}
 
-      {isActive && !st.vote && st.card && st.canSkip && (
+      {st.status === 'running' && isActive && !st.vote && st.card && (
         <div className="actions">
           <PlayerPicker room={room} st={st} />
-          {voters.length > 0 && (
+          {st.canSkip && voters.length > 0 && (
             <button
               className="btn"
               onClick={() => void room.send('skip:request', { gameCardId: st.card!.gameCardId })}
@@ -74,6 +82,18 @@ export function GameScreen({ room }: Props): ReactElement {
       )}
 
       <AdminControls room={room} />
+      {room.error && <p className="error">{room.error}</p>}
+
+      {st.status === 'ended' && (
+        <>
+          <Leaderboard st={st} />
+          {onLeave && (
+            <button className="btn btn--primary" onClick={onLeave}>
+              Wyjdź z gry
+            </button>
+          )}
+        </>
+      )}
 
       {/* Ranking / who has received cards */}
       <section className="ranking">
@@ -90,6 +110,16 @@ export function GameScreen({ room }: Props): ReactElement {
       </section>
 
       {st.status === 'exhausted' && <ExhaustionRoom room={room} />}
+      {ranking && (
+        <div className="popup">
+          <div className="popup__panel">
+            <Leaderboard st={st} />
+            <button className="btn" onClick={() => setRanking(false)}>
+              Zamknij
+            </button>
+          </div>
+        </div>
+      )}
       {settings && <SettingsPopup room={room} onClose={() => setSettings(false)} />}
     </div>
   );
@@ -135,7 +165,7 @@ function PlayerPicker({ room, st }: { room: UseRoom; st: RoomState }): ReactElem
         <option value="">Komu przekazać?</option>
         {others.map((o) => (
           <option key={o.id} value={o.id}>
-            {o.name}
+            {o.connected ? o.name : `${o.name} (offline)`}
           </option>
         ))}
       </select>
@@ -152,21 +182,52 @@ function PlayerPicker({ room, st }: { room: UseRoom; st: RoomState }): ReactElem
 
 function SkipPopup({ room }: { room: UseRoom }): ReactElement {
   const v = room.state!.vote!;
+  const answer = (value: 'agree' | 'disagree' | 'dismiss'): void =>
+    void room.send('skip:answer', { voteId: v.id, answer: value });
   return (
     <div className="popup">
-      <p>Czy pominąć tę kartę?</p>
-      <div className="actions">
-        <button className="btn" onClick={() => void room.send('skip:answer', { voteId: v.id, answer: 'agree' })}>
-          Tak
-        </button>
-        <button className="btn" onClick={() => void room.send('skip:answer', { voteId: v.id, answer: 'disagree' })}>
-          Nie
-        </button>
-        <button className="btn btn--ghost" onClick={() => void room.send('skip:answer', { voteId: v.id, answer: 'dismiss' })}>
-          Później
-        </button>
+      <div className="popup__panel">
+        <p>Czy pominąć tę kartę?</p>
+        <p>
+          <strong>{room.state!.card?.text}</strong>
+        </p>
+        <div className="actions">
+          <button className="btn btn--primary" onClick={() => answer('agree')}>
+            ZGADZAM SIĘ
+          </button>
+          <button className="btn" onClick={() => answer('disagree')}>
+            NIE ZGADZAM SIĘ
+          </button>
+          <button className="btn btn--ghost" onClick={() => answer('dismiss')}>
+            POMIŃ GŁOSOWANIE
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function Leaderboard({ st }: { st: RoomState }): ReactElement {
+  const rows = [...st.players].sort((a, b) => b.received - a.received || a.name.localeCompare(b.name, 'pl'));
+  return (
+    <table className="board">
+      <thead>
+        <tr>
+          <th>Gracz</th>
+          <th>Otrzymane</th>
+          <th>Pominięte</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((pl) => (
+          <tr key={pl.id}>
+            <td>{pl.name}</td>
+            <td>{pl.received}</td>
+            <td>{pl.skipped}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

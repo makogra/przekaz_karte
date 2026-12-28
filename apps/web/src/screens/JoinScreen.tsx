@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { api } from '../net/api';
+import type { StoredSession } from '../state/session';
 import type { AppState } from '../state/app';
 import { Avatar } from '../components/Avatar';
 
@@ -10,7 +11,7 @@ interface Props {
   onInfo: (name: string, hasPassword: boolean) => void;
   onUsername: (username: string) => void;
   onAvatar: (avatar: string) => void;
-  onJoined: (token: string) => void;
+  onJoined: (session: StoredSession) => void;
   onError: (message: string) => void;
 }
 
@@ -46,7 +47,7 @@ export function JoinScreen(p: Props): ReactElement {
   }
 
   async function loadAvatars(name: string): Promise<void> {
-    p.onUsername(name.trim());
+    p.onUsername(name);
     if (name.trim().length < 2 || !p.state.code) return;
     try {
       const { avatars } = await api.identities(p.state.code, name.trim());
@@ -61,12 +62,11 @@ export function JoinScreen(p: Props): ReactElement {
     setBusy(true);
     try {
       const res = await api.join(p.state.code, {
-        username: p.state.username,
+        username: p.state.username.trim(),
         avatarKey: avatar,
         password: p.state.hasPassword ? password : undefined,
       });
-      sessionStorage.setItem('card_join', JSON.stringify({ token: res.sessionToken, seatId: res.gamePlayerId }));
-      p.onJoined(res.sessionToken);
+      p.onJoined({ token: res.sessionToken, seatId: res.gamePlayerId, code: p.state.code });
     } catch (e) {
       p.onError((e as Error).message || 'Nie udało się dołączyć.');
     } finally {
@@ -74,7 +74,11 @@ export function JoinScreen(p: Props): ReactElement {
     }
   }
 
-  const avatarChoices = avaliable.length ? avaliable : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const allAvatars = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  // Always let the player pick freely; avatars already used with this name are
+  // merely highlighted (architecture §6), not restricted to.
+  const usedAvatars = new Set(avaliable);
+  const avatarChoices = allAvatars;
   const ready = !p.state.hasPassword || password.trim().length > 0;
 
   return (
@@ -114,7 +118,13 @@ export function JoinScreen(p: Props): ReactElement {
           {ready && p.state.username.trim().length >= 2 && (
             <div className="avatars">
               {avatarChoices.map((a) => (
-                <button key={a} className="avatar-btn" disabled={busy} onClick={() => void join(a)} aria-label={`Wybierz awatar ${a}`}>
+                <button
+                  key={a}
+                  className={`avatar-btn${usedAvatars.has(a) ? ' used' : ''}`}
+                  disabled={busy}
+                  onClick={() => void join(a)}
+                  aria-label={`Wybierz awatar ${a}`}
+                >
                   <Avatar avatar={a} />
                 </button>
               ))}

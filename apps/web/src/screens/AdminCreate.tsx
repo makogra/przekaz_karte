@@ -41,7 +41,10 @@ export function AdminCreate({ onCreated, onError, onLogout }: Props): ReactEleme
     setLoaded(true);
     api
       .categories()
-      .then(setCategories)
+      .then((list) => {
+        setCategories(list);
+        set('categoryIds', list.map((c) => c.id));
+      })
       .catch((e) => onError((e as Error).message || 'Nie udało się wczytać kategorii.'));
   }, [loaded]);
 

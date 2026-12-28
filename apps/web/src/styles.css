@@ -324,3 +324,19 @@ select {
 .app__admin-link {
   margin-top: 12px;
 }
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+.board th,
+.board td {
+  padding: 0.4rem;
+  text-align: left;
+}
+
+/* Avatars already used with the typed name. */
+.avatar-btn.used {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}

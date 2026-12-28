@@ -30,6 +30,7 @@ export interface Ack {
   error?: string;
   text?: string;
   code?: string;
+  reqId?: number;
 }
 
 /**
@@ -41,7 +42,8 @@ export class RoomSocket {
   private socket: Socket;
   private state: RoomState | null = null;
   private stateListeners = new Set<(s: RoomState) => void>();
-  private commandResolvers = new Set<(a: Ack) => void>();
+  private commandResolvers = new Map<number, (a: Ack) => void>();
+  private nextReqId = 1;
 
   constructor(token: string) {
     const url = isBrowser() ? undefined : 'http://127.0.0.1:3000';
@@ -64,6 +66,13 @@ export class RoomSocket {
     return () => this.stateListeners.delete(listener);
   }
 
+  /** The server no longer recognises this session (game data gone or seat reclaimed). */
+  onRejected(listener: () => void): void {
+    this.socket.on('error', (e: { error?: string }) => {
+      if (e?.error === 'UNAUTHORIZED') listener();
+    });
+  }
+
   onConnectChange(listener: (connected: boolean) => void): () => void {
     this.connListeners.add(listener);
     return () => this.connListeners.delete(listener);
@@ -74,9 +83,11 @@ export class RoomSocket {
   }
 
   send(payload: CommandPayload): Promise<Ack> {
+    const reqId = this.nextReqId++;
+    const withReqId = { ...payload, reqId } as CommandPayload & { reqId: number };
     return new Promise<Ack>((resolve) => {
-      this.commandResolvers.add(resolve);
-      this.socket.emit('command', payload);
+      this.commandResolvers.set(reqId, resolve);
+      this.socket.emit('command', withReqId);
     });
   }
 
@@ -92,8 +103,18 @@ export class RoomSocket {
   }
 
   private resolve(ack: Ack): void {
-    for (const r of this.commandResolvers) r(ack);
-    this.commandResolvers.clear();
+    const reqId = ack.reqId;
+    if (reqId === undefined) {
+      // Older/no-reqId reply: resolve everything and clear.
+      for (const r of this.commandResolvers.values()) r(ack);
+      this.commandResolvers.clear();
+      return;
+    }
+    const resolve = this.commandResolvers.get(reqId);
+    if (resolve) {
+      this.commandResolvers.delete(reqId);
+      resolve(ack);
+    }
   }
 }
 
