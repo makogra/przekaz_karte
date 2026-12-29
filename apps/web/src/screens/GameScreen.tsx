@@ -5,6 +5,7 @@ import type { UseRoom } from '../state/useRoom';
 import { Avatar } from '../components/Avatar';
 import { AdminControls } from '../components/AdminControls';
 import { useWakeLock } from '../components/useWakeLock';
+import { Popup } from '../components/Popup';
 import { SettingsPopup } from './SettingsPopup';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 export function GameScreen({ room, onLeave }: Props): ReactElement {
   const [settings, setSettings] = useState(false);
   const [ranking, setRanking] = useState(false);
+  const [queue, setQueue] = useState(false);
   useWakeLock(true);
   const st = room.state;
   if (!st) return <div className="card">Łączenie…</div>;
@@ -29,36 +31,29 @@ export function GameScreen({ room, onLeave }: Props): ReactElement {
 
   return (
     <div className="game">
+      {st.status === 'paused' && <div className="paused-banner">Gra wstrzymana</div>}
       <header className="game__status">
-        <span>{statusText(st.status)}</span>
         <span className="actions">
           {!room.connected && <span className="pill warn">Łączenie ponowne…</span>}
-          <span className="pill">Twoje karty: {me?.received ?? 0}</span>
-          <button className="btn" onClick={() => setRanking(true)}>
-            RANKING
+          <button className="btn btn--icon" onClick={() => setQueue(true)} aria-label="Kolejka">
+            <i className="fa-solid fa-list-ol" style={{ color: 'rgb(255, 255, 255)' }} />
           </button>
-          <button className="btn" onClick={() => setSettings(true)}>
-            Zaproś
+          <button className="btn btn--icon ranking-btn" onClick={() => setRanking(true)} aria-label="Ranking">
+            <i className="fa-solid fa-trophy" style={{ color: 'rgb(255, 255, 255)' }} />
+            <span className="card-count">{me?.received ?? 0}</span>
+          </button>
+          <button className="btn btn--icon" onClick={() => setSettings(true)} aria-label="Zaproś znajomych">
+            <i className="fa-solid fa-user-plus" style={{ color: 'rgb(255, 255, 255)' }} />
           </button>
         </span>
       </header>
 
       {st.card ? (
         <div className="card card--big">
-          <div className="card__category">{st.card.category}</div>
-          <div className="card__text">{st.card.text}</div>
+          <CardHeading isActive={isActive} activeName={activePlayer(st)?.name ?? '?'} text={st.card.text} />
         </div>
       ) : (
         <div className="card">Karta…</div>
-      )}
-
-      {st.activePlayerId && (
-        <div className="active">
-          <Avatar avatar={activePlayer(st)?.avatar ?? 'a'} size="s" />
-          <span>
-            {isActive ? 'Twoja kolej!' : `Kolej: ${activePlayer(st)?.name ?? '?'}`}
-          </span>
-        </div>
       )}
 
       {st.vote && room.playerId && st.vote.pendingPlayerIds.includes(room.playerId) ? (
@@ -95,31 +90,13 @@ export function GameScreen({ room, onLeave }: Props): ReactElement {
         </>
       )}
 
-      {/* Ranking / who has received cards */}
-      <section className="ranking">
-        <h3>Kolejka</h3>
-        <ul>
-          {st.players.map((pl) => (
-            <li key={pl.id} className={pl.id === st.activePlayerId ? 'on-turn' : ''}>
-              <Avatar avatar={pl.avatar} size="s" />
-              <span>{pl.name}</span>
-              <span className="muted">{pl.connected ? '' : 'offline'}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {st.status === 'exhausted' && <ExhaustionRoom room={room} />}
       {ranking && (
-        <div className="popup">
-          <div className="popup__panel">
-            <Leaderboard st={st} />
-            <button className="btn" onClick={() => setRanking(false)}>
-              Zamknij
-            </button>
-          </div>
-        </div>
+        <Popup onClose={() => setRanking(false)} title="Ranking">
+          <Leaderboard st={st} />
+        </Popup>
       )}
+      {queue && <QueuePopup st={st} onClose={() => setQueue(false)} />}
       {settings && <SettingsPopup room={room} onClose={() => setSettings(false)} />}
     </div>
   );
@@ -154,6 +131,33 @@ function ExhaustionRoom({ room }: { room: UseRoom }): ReactElement {
       </div>
     </div>
   );
+}
+
+/**
+ * The card title: for the active player it reads "Przekaż kartę osobie", for
+ * everyone else "<activePlayer name> przekazuje kartę osobie". When the card
+ * text starts with a comma, the comma is kept at the end of that sentence and
+ * the rest of the text is rendered on a new line.
+ */
+function CardHeading({
+  isActive,
+  activeName,
+  text,
+}: {
+  isActive: boolean;
+  activeName: string;
+  text: string;
+}): ReactElement {
+  const statement = isActive ? 'Przekaż kartę osobie' : `${activeName} przekazuje kartę osobie`;
+  if (text.startsWith(',')) {
+    return (
+      <>
+        <div className="card__text">{statement},</div>
+        <div className="card__text card__text--rest">{text.slice(1).trim()}</div>
+      </>
+    );
+  }
+  return <div className="card__text">{statement + text}</div>;
 }
 
 function PlayerPicker({ room, st }: { room: UseRoom; st: RoomState }): ReactElement {
@@ -207,6 +211,23 @@ function SkipPopup({ room }: { room: UseRoom }): ReactElement {
   );
 }
 
+/** The turn queue in its static initial order, highlighting the active player. */
+function QueuePopup({ st, onClose }: { st: RoomState; onClose: () => void }): ReactElement {
+  return (
+    <Popup onClose={onClose} title="Kolejka">
+      <ul className="queue">
+        {st.players.map((pl) => (
+          <li key={pl.id} className={pl.id === st.activePlayerId ? 'on-turn' : ''}>
+            <Avatar avatar={pl.avatar} size="s" />
+            <span>{pl.name}</span>
+            {pl.id === st.activePlayerId && <span className="pill">Na ruchu</span>}
+          </li>
+        ))}
+      </ul>
+    </Popup>
+  );
+}
+
 function Leaderboard({ st }: { st: RoomState }): ReactElement {
   const rows = [...st.players].sort((a, b) => b.received - a.received || a.name.localeCompare(b.name, 'pl'));
   return (
@@ -237,21 +258,4 @@ function activePlayer(st: RoomState) {
 
 function activeOtherPlayers(st: RoomState, myId: string | undefined) {
   return st.players.filter((p) => p.id !== st.activePlayerId && p.id !== myId && p.connected);
-}
-
-function statusText(status: RoomState['status']): string {
-  switch (status) {
-    case 'lobby':
-      return 'Lobby';
-    case 'running':
-      return 'Gra trwa';
-    case 'paused':
-      return 'Gra wstrzymana';
-    case 'exhausted':
-      return 'Koniec kart';
-    case 'ended':
-      return 'Koniec gry';
-    default:
-      return status;
-  }
 }

@@ -35,8 +35,8 @@ export function Lobby({ room }: Props): ReactElement {
     <div className="lobby">
       <header className="game__status">
         <h1>Lobby</h1>
-        <button className="btn" onClick={() => setSettings(true)}>
-          Zaproś
+        <button className="btn btn--icon" onClick={() => setSettings(true)} aria-label="Zaproś znajomych">
+          <i className="fa-solid fa-user-plus" style={{ color: 'rgb(255, 255, 255)' }} />
         </button>
       </header>
 

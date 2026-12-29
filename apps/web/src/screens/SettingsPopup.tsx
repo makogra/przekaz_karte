@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { UseRoom } from '../state/useRoom';
 import { buildInviteUrl, formatRemaining } from '../state/admin';
+import { Popup } from '../components/Popup';
 
 interface Props {
   room: UseRoom;
@@ -45,16 +46,8 @@ export function SettingsPopup({ room, onClose }: Props): ReactElement {
   const remaining = expiresAt ? Math.max(0, expiresAt - now) : 0;
 
   return (
-    <div className="popup">
-      <div className="popup__panel settings">
-        <div className="row">
-          <h2>Zaproś znajomych</h2>
-          <button className="btn btn--ghost" onClick={onClose}>
-            Zamknij
-          </button>
-        </div>
-
-        {link ? (
+    <Popup onClose={onClose} title="Zaproś znajomych" panelClass="settings">
+      {link ? (
           <>
             <div className="qr">
               <QRCodeSVG value={link} size={200} />
@@ -81,7 +74,6 @@ export function SettingsPopup({ room, onClose }: Props): ReactElement {
         ) : (
           <p className="muted">Generowanie linku…</p>
         )}
-      </div>
-    </div>
+    </Popup>
   );
 }
