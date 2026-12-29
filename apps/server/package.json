@@ -5,7 +5,7 @@
   "description": "NestJS + Socket.IO server (http, realtime, game, cards, auth, db). Phase 0 is a skeleton that serves the web build and a health endpoint.",
   "main": "./dist/main.js",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json --watch --preserveWatchOutput & node --watch dist/main.js)",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "lint": "eslint .",

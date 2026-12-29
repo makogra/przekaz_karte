@@ -15,7 +15,7 @@ export function loadSession(linkCode: string): StoredSession | null {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<StoredSession> | null;
     if (!s?.token || !s.seatId) return null;
-    if (linkCode && linkCode !== 'admin' && linkCode !== s.code) return null;
+    if (linkCode && linkCode.toLowerCase() !== 'admin' && linkCode !== s.code) return null;
     return { token: s.token, seatId: s.seatId, code: s.code ?? '' };
   } catch {
     return null;

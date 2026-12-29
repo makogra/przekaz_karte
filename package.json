@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "predev": "pnpm --filter @cardgame/shared build",
+    "predev": "pnpm --filter @cardgame/shared build && pnpm --filter @cardgame/game-engine build",
     "dev": "pnpm -r --parallel --stream dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",

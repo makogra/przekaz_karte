@@ -11,7 +11,7 @@ import { useRoom } from './state/useRoom';
 
 export function App(): ReactElement {
   // The admin panel is not linked from the player screens: open /#admin.
-  const [mode, setMode] = useState<'player' | 'admin'>(() => (readHashKey() === 'admin' ? 'admin' : 'player'));
+  const [mode, setMode] = useState<'player' | 'admin'>(() => (isAdminLink() ? 'admin' : 'player'));
   const [state, dispatch] = useReducer(reduceApp, initialState);
   const [session, setSession] = useState<StoredSession | null>(() => loadSession(readHashKey()));
 
@@ -20,7 +20,16 @@ export function App(): ReactElement {
   // Invite links look like `/#CODE`; prefill the join flow from the URL.
   useEffect(() => {
     const code = readHashKey();
-    if (code && code !== 'admin') dispatch({ type: 'code', code });
+    if (code && !isAdminLink()) dispatch({ type: 'code', code });
+  }, []);
+
+  // Adding #admin to an already open page does not reload it.
+  useEffect(() => {
+    const onHash = (): void => {
+      if (isAdminLink()) setMode('admin');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   function enter(next: StoredSession): void {
@@ -76,6 +85,11 @@ export function App(): ReactElement {
       )}
     </main>
   );
+}
+
+/** Case-insensitive: phone keyboards like to capitalise. */
+function isAdminLink(): boolean {
+  return readHashKey().toLowerCase() === 'admin';
 }
 
 function readHashKey(): string {
