@@ -158,6 +158,8 @@ Avatar artwork will be taken from a GitHub repository later.
 
 One JSON file per category, each containing a list of card objects. The fields of a card object are not decided yet.
 
+Each card's `text` is a **dangling phrase that completes the fixed sentence „Przekaż kartę osobie"**, not a full sentence, and the card text itself never includes that phrase. The client renders the card as `"Przekaż kartę osobie" + text`, so every card must read correctly after it (e.g. `", która najdłużej rozmawia przez telefon"`, `" z najbardziej niszowym hobby"`). All card content is in Polish.
+
 ## Scope
 
 Build one reliable game mode first and keep it easy to extend, without turning it into a generic party-game platform. Out of scope for the first version: native apps, player accounts, scoring or achievements, chat, profiles, elaborate animations, multiple game modes, and a graphical card editor.

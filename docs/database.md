@@ -201,11 +201,13 @@ No row means the pool is exhausted. With repetition enabled, drop the `NOT EXIST
 
 ```json
 [
-  { "id": "znajomi-001", "text": "Kto z nas najszybciej zgubiłby się w obcym mieście?" }
+  { "id": "znajomi-001", "text": ", która najszybciej zgubiłaby się w obcym mieście" }
 ]
 ```
 
 The fields `id` and `text` are **assumed** sufficient for the first version.
+
+The `text` of every card **completes the fixed sentence „Przekaż kartę osobie"** — it is not a full sentence on its own and must not contain that phrase. The client renders the card as `"Przekaż kartę osobie" + text`. Each card reads as a relative clause or dangling phrase describing the recipient, e.g. `", która najdłużej rozmawia przez telefon"` or `" z najbardziej niszowym hobby"`. All text is in Polish.
 
 Import rules:
 
