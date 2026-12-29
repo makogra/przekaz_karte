@@ -197,11 +197,11 @@ No row means the pool is exhausted. With repetition enabled, drop the `NOT EXIST
 
 ## Card files
 
-`cards/<category name>.json`, for example `cards/Znajomi.json`. The file name is the category name.
+`cards/<category name>.json`, for example `cards/Charakter.json`. The file name is the category name.
 
 ```json
 [
-  { "id": "znajomi-001", "text": ", która najszybciej zgubiłaby się w obcym mieście" }
+  { "id": "charakter-001", "text": ", która najszybciej się wkurza" }
 ]
 ```
 
