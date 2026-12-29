@@ -53,9 +53,18 @@ body {
   gap: 12px;
 }
 
+/* Game's central card text: borderless, fills the middle, centered like the
+   reference layout. */
 .card--big {
+  flex: 1;
+  width: 100%;
   min-height: 180px;
-  align-content: space-between;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  align-content: center;
+  text-align: center;
+  justify-items: center;
 }
 
 .card__category {
@@ -63,6 +72,20 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
+}
+
+.card__heading {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.card__heading--active {
+  font-weight: 800;
+}
+
+.card__heading--active .card__text--rest {
+  font-weight: 600;
 }
 
 .card__text {
@@ -198,11 +221,21 @@ select {
   min-width: 200px;
 }
 
-.game,
 .lobby {
   width: min(94vw, 420px);
   display: grid;
   gap: 14px;
+}
+
+/* Full-height flex column matching the reference layout: top icon row,
+   centered card text, bottom skip/pass buttons. */
+.game {
+  width: min(94vw, 420px);
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
 }
 
 /* Semi-transparent banner while the game is paused. Overlays the top without
@@ -222,10 +255,52 @@ select {
   pointer-events: none;
 }
 
+/* Top icon bar for the game: icons spread evenly across the full row. */
 .game__status {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.topbar {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.topbar .btn--icon {
+  width: 48px;
+  height: 48px;
+}
+
+.end-btn {
+  border-color: #ee4d4d;
+}
+
+.end-btn:hover {
+  background: rgb(238 77 77 / 0.12);
+}
+
+/* Bottom action row: POMIŃ (small) and PRZEKAŻ (wide), centered near the base. */
+.bottom-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.bottom-buttons .pass-btn {
+  flex: 2.5;
+}
+
+.bottom-buttons .skip-btn {
+  flex: 1;
+}
+
+.bottom-buttons .btn {
+  padding: 14px 12px;
 }
 
 .active {
@@ -309,6 +384,39 @@ select {
 
 .popup__close:hover {
   background: rgb(0 0 0 / 0.08);
+}
+
+/* Recipient picker inside the PRZEKAŻ popup: scrollable 2-col avatar grid. */
+.picker-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.picker-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.picker-card:hover {
+  border-color: var(--primary);
+}
+
+.picker-card .muted {
+  font-size: 0.8rem;
 }
 
 .row {

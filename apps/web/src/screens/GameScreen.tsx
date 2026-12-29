@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 import type { RoomState } from '@cardgame/shared';
 import type { UseRoom } from '../state/useRoom';
 import { Avatar } from '../components/Avatar';
-import { AdminControls } from '../components/AdminControls';
 import { useWakeLock } from '../components/useWakeLock';
 import { Popup } from '../components/Popup';
 import { SettingsPopup } from './SettingsPopup';
@@ -27,30 +26,55 @@ export function GameScreen({ room, onLeave }: Props): ReactElement {
 
   const me = st.players.filter((pl) => pl.id === room.playerId)[0];
   const isActive = st.activePlayerId === room.playerId;
+  const isAdmin = me?.isAdmin === true;
   const voters = activeOtherPlayers(st, me?.id);
 
   return (
     <div className="game">
       {st.status === 'paused' && <div className="paused-banner">Gra wstrzymana</div>}
       <header className="game__status">
-        <span className="actions">
-          {!room.connected && <span className="pill warn">Łączenie ponowne…</span>}
+        <div className="topbar">
           <button className="btn btn--icon" onClick={() => setQueue(true)} aria-label="Kolejka">
             <i className="fa-solid fa-list-ol" style={{ color: 'rgb(255, 255, 255)' }} />
           </button>
+
+          {isAdmin && st.status === 'running' && (
+            <button className="btn btn--icon" onClick={() => void room.send('game:pause')} aria-label="Wstrzymaj grę">
+              <i className="fa-regular fa-circle-pause" style={{ color: 'rgb(255, 255, 255)' }} />
+            </button>
+          )}
+          {isAdmin && st.status === 'paused' && (
+            <button className="btn btn--icon" onClick={() => void room.send('game:resume')} aria-label="Wznów grę">
+              <i className="fa-regular fa-circle-play" style={{ color: 'rgb(255, 255, 255)' }} />
+            </button>
+          )}
+
           <button className="btn btn--icon ranking-btn" onClick={() => setRanking(true)} aria-label="Ranking">
             <i className="fa-solid fa-trophy" style={{ color: 'rgb(255, 255, 255)' }} />
-            <span className="card-count">{me?.received ?? 0}</span>
+            {/* <span className="card-count">{me?.received ?? 0}</span> */}
           </button>
+
+          {isAdmin && st.status !== 'lobby' && (
+            <button className="btn btn--icon end-btn" onClick={() => void room.send('game:end')} aria-label="Zakończ grę">
+              <i className="fa-solid fa-circle-stop" style={{ color: 'rgb(255, 255, 255)' }} />
+            </button>
+          )}
+
           <button className="btn btn--icon" onClick={() => setSettings(true)} aria-label="Zaproś znajomych">
             <i className="fa-solid fa-user-plus" style={{ color: 'rgb(255, 255, 255)' }} />
           </button>
-        </span>
+        </div>
+        {!room.connected && <span className="pill warn">Łączenie ponowne…</span>}
       </header>
 
       {st.card ? (
         <div className="card card--big">
-          <CardHeading isActive={isActive} activeName={activePlayer(st)?.name ?? '?'} text={st.card.text} />
+          <CardHeading
+            isActive={isActive}
+            activeName={activePlayer(st)?.name ?? '?'}
+            activeAvatar={activePlayer(st)?.avatar ?? 'a'}
+            text={st.card.text}
+          />
         </div>
       ) : (
         <div className="card">Karta…</div>
@@ -63,11 +87,11 @@ export function GameScreen({ room, onLeave }: Props): ReactElement {
       )}
 
       {st.status === 'running' && isActive && !st.vote && st.card && (
-        <div className="actions">
+        <div className="bottom-buttons">
           <PlayerPicker room={room} st={st} />
           {st.canSkip && voters.length > 0 && (
             <button
-              className="btn"
+              className="btn skip-btn"
               onClick={() => void room.send('skip:request', { gameCardId: st.card!.gameCardId })}
             >
               POMIŃ
@@ -76,7 +100,6 @@ export function GameScreen({ room, onLeave }: Props): ReactElement {
         </div>
       )}
 
-      <AdminControls room={room} />
       {room.error && <p className="error">{room.error}</p>}
 
       {st.status === 'ended' && (
@@ -135,52 +158,64 @@ function ExhaustionRoom({ room }: { room: UseRoom }): ReactElement {
 
 /**
  * The card title: for the active player it reads "Przekaż kartę osobie", for
- * everyone else "<activePlayer name> przekazuje kartę osobie". When the card
- * text starts with a comma, the comma is kept at the end of that sentence and
- * the rest of the text is rendered on a new line.
+ * everyone else "<activePlayer name> przekazuje kartę osobie", with the active
+ * player's avatar shown above the name. When the card text starts with a comma,
+ * the comma is kept at the end of that sentence and the rest of the text is
+ * rendered on a new line.
  */
 function CardHeading({
   isActive,
   activeName,
+  activeAvatar,
   text,
 }: {
   isActive: boolean;
   activeName: string;
+  activeAvatar: string;
   text: string;
 }): ReactElement {
   const statement = isActive ? 'Przekaż kartę osobie' : `${activeName} przekazuje kartę osobie`;
-  if (text.startsWith(',')) {
-    return (
-      <>
-        <div className="card__text">{statement},</div>
-        <div className="card__text card__text--rest">{text.slice(1).trim()}</div>
-      </>
-    );
-  }
-  return <div className="card__text">{statement + text}</div>;
+  return (
+    <div className={`card__heading ${isActive ? 'card__heading--active' : ''}`}>
+      {!isActive && <Avatar avatar={activeAvatar} size="m" />}
+      {text.startsWith(',') ? (
+        <>
+          <div className="card__text">{statement},</div>
+          <div className="card__text card__text--rest">{text.slice(1).trim()}</div>
+        </>
+      ) : (
+        <div className="card__text">{statement + text}</div>
+      )}
+    </div>
+  );
 }
 
 function PlayerPicker({ room, st }: { room: UseRoom; st: RoomState }): ReactElement {
-  const [target, setTarget] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const others = st.players.filter((p) => p.id !== st.activePlayerId);
   return (
-    <div className="picker">
-      <select value={target ?? ''} onChange={(e) => setTarget(e.currentTarget.value || null)} aria-label="Komu przekazać kartę">
-        <option value="">Komu przekazać?</option>
-        {others.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.connected ? o.name : `${o.name} (offline)`}
-          </option>
-        ))}
-      </select>
-      <button
-        className="btn btn--primary"
-        disabled={!target || !!target === false}
-        onClick={() => target && void room.send('turn:pass', { gameCardId: st.card!.gameCardId, toGamePlayerId: target })}
-      >
+    <>
+      <button className="btn btn--primary pass-btn" onClick={() => setOpen(true)}>
         PRZEKAŻ
       </button>
-    </div>
+      {open && (
+        <Popup onClose={() => setOpen(false)} title="Przekaż kartę osobie">
+          <div className="picker-grid">
+            {others.map((o) => (
+              <button
+                key={o.id}
+                className="picker-card"
+                onClick={() => void room.send('turn:pass', { gameCardId: st.card!.gameCardId, toGamePlayerId: o.id })}
+              >
+                <Avatar avatar={o.avatar} size="m" />
+                <span>{o.name}</span>
+                {!o.connected && <span className="muted">(offline)</span>}
+              </button>
+            ))}
+          </div>
+        </Popup>
+      )}
+    </>
   );
 }
 
