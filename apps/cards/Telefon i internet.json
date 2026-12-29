@@ -1,4 +1,22 @@
 [
   { "id": "internet-001", "text": ", która najdłużej odpisuje na wiadomości" },
-  { "id": "internet-002", "text": ", która ma najwięcej zdjęć w telefonie" }
+  { "id": "internet-002", "text": ", która ma najwięcej zdjęć w telefonie" },
+  { "id": "internet-003", "text": ", która najczęściej odpowiada na czacie głosowym" },
+  { "id": "internet-004", "text": ", która najszybciej odpowiada na wiadomości" },
+  { "id": "internet-005", "text": ", która ma najwięcej nieprzeczytanych powiadomień" },
+  { "id": "internet-006", "text": ", która najczęściej siedzi w telefonie podczas rozmowy" },
+  { "id": "internet-007", "text": ", która na co dzień robi najwięcej selfie" },
+  { "id": "internet-008", "text": ", która najczęściej wysyła znajomym śmieszne filmiki" },
+  { "id": "internet-009", "text": ", która najdłużej scrolluje przed snem" },
+  { "id": "internet-010", "text": ", która najczęściej wysyła głosówki zamiast pisać" },
+  { "id": "internet-011", "text": ", która ma najwięcej kontaktów zapisanych w telefonie" },
+  { "id": "internet-012", "text": ", która najczęściej śledzi trendy w internecie" },
+  { "id": "internet-013", "text": ", która zawsze pamięta o życzeniach online na czas" },
+  { "id": "internet-014", "text": ", która najchętniej porozumiewa się emotkami" },
+  { "id": "internet-015", "text": ", która najczęściej dzieli się ciekawymi linkami" },
+  { "id": "internet-016", "text": ", która najlepiej ogarnia każdą nową aplikację" },
+  { "id": "internet-017", "text": ", która najczęściej odpisuje na wiadomości późną nocą" },
+  { "id": "internet-018", "text": ", która najczęściej robi zdjęcie jedzeniu przed posiłkiem" },
+  { "id": "internet-019", "text": ", która najczęściej sprawdza telefon zaraz po przebudzeniu" },
+  { "id": "internet-020", "text": ", która najczęściej gubi wątek w grupowym czacie" }
 ]

@@ -1,5 +1,23 @@
 [
   { "id": "znajomi-001", "text": ", która najszybciej zgubiłaby się w obcym mieście" },
   { "id": "podroze-001", "text": ", która była na największej liczbie koncertów" },
-  { "id": "podroze-002", "text": ", która odwiedziła najwięcej krajów" }
+  { "id": "podroze-002", "text": ", która odwiedziła najwięcej krajów" },
+  { "id": "podroze-003", "text": ", która najdłużej pakuje się przed wyjazdem" },
+  { "id": "podroze-004", "text": ", która najlepiej orientuje się w terenie bez mapy" },
+  { "id": "podroze-005", "text": ", która najchętniej zwiedza miasto nocą" },
+  { "id": "podroze-006", "text": ", która najczęściej przegapia swój lot lub pociąg" },
+  { "id": "podroze-007", "text": ", która na każdą wyprawę bierze największą walizkę" },
+  { "id": "podroze-008", "text": ", która najszybciej zaprzyjaźnia się z miejscowymi" },
+  { "id": "podroze-009", "text": ", która najdłużej planuje każdą podróż" },
+  { "id": "podroze-010", "text": ", która najchętniej pojechałaby w góry" },
+  { "id": "podroze-011", "text": ", która najchętniej czeka na festiwal w innym kraju" },
+  { "id": "podroze-012", "text": ", która najczęściej robi milion zdjęć na wycieczce" },
+  { "id": "podroze-013", "text": ", która najdłużej waha się między plażą a górami" },
+  { "id": "podroze-014", "text": ", która najczęściej gubi się na lotnisku" },
+  { "id": "podroze-015", "text": ", która najlepiej sprawdziłaby się jako przewodnik" },
+  { "id": "podroze-016", "text": ", która najchętniej podróżuje bez konkretnego planu" },
+  { "id": "podroze-017", "text": ", która najbardziej tęskni za domem podczas wypraw" },
+  { "id": "podroze-018", "text": ", która najczęściej wraca z najdziwniejszą pamiątką" },
+  { "id": "podroze-019", "text": ", która jako pierwsza proponuje spontaniczny wyjazd" },
+  { "id": "podroze-020", "text": ", która najbardziej marzy o wyprawie dookoła świata" }
 ]
